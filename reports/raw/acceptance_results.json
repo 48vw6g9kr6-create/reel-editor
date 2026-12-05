@@ -1,0 +1,472 @@
+{
+ "at": "2026-12-05T19:06:00.734Z",
+ "url": "http://localhost:8765/",
+ "env": "Chromium（Playwright、ヘッドレス）",
+ "results": [
+  {
+   "id": "T-01",
+   "verdict": "合格（PC参考）",
+   "summary": "検証レポート「欠落・未知の項目はありません」。カット13件、JSONと読み込み後の状態の一致=true、全カットのテロップ・ズーム・速度の表示=true",
+   "evidence": {
+    "report": "受け渡しZIPの project.json\n欠落・未知の項目はありません",
+    "errors": []
+   }
+  },
+  {
+   "id": "T-02",
+   "verdict": "一部実施（焼き込み未実装）",
+   "summary": "並べ替え=true、削除=true、トリム=true（out 60→50、in 0→1）、テロップ修正=true（DOM重ね表示に反映）、ズーム調整=true（0.03、中心 0.3,0.6、CSS transform-origin 30% 60%|）。コンソールエラー0件。テロップとズームの焼き込み（再レンダリング）は仕様確認待ちで未実装のため、変更後は書き出しがブロックされる（ブロックを確認）。素材は約52MBのダミー（61MB条件はiPhone実機で確認）",
+   "evidence": {
+    "order0": [
+     "c01",
+     "c02",
+     "c03",
+     "c04",
+     "c05",
+     "c06",
+     "c07",
+     "c08",
+     "c09",
+     "c10",
+     "c11",
+     "c12",
+     "c13"
+    ],
+    "order1": [
+     "c02",
+     "c03",
+     "c01",
+     "c04",
+     "c05",
+     "c06",
+     "c07",
+     "c08",
+     "c09",
+     "c10",
+     "c11",
+     "c12",
+     "c13"
+    ],
+    "errors": [],
+    "blockers": "書き出しできません：\n・再レンダリングが必要です：c03（テロップ・ズームの焼き込みは仕様確認待ちのため未実装）\n・再レンダリングが必要です：c04（テロップ・ズームの焼き込みは仕様確認待ちのため未実装）"
+   }
+  },
+  {
+   "id": "T-03",
+   "verdict": "合格（PC参考）",
+   "summary": "アプリの照合：pass（1080x1920、30fps CFR、H.264 High@4.2、AAC-LC 48kHz ステレオ、MP4（一致））。ネイティブffprobeでの照合：{\"width\":1080,\"height\":1920,\"codec\":\"h264\",\"profile\":\"High\",\"level\":42,\"pix_fmt\":\"yuv420p\",\"r_frame_rate\":\"30/1\",\"avg_frame_rate\":\"30/1\",\"nb_frames\":\"906\",\"acodec\":\"aac\",\"aprofile\":\"LC\",\"sample_rate\":\"48000\",\"channels\":2,\"abitrate\":\"192135\",\"format\":\"mov,mp4,m4a,3gp,3g2,mj2\"}",
+   "evidence": {
+    "native": {
+     "width": 1080,
+     "height": 1920,
+     "codec": "h264",
+     "profile": "High",
+     "level": 42,
+     "pix_fmt": "yuv420p",
+     "r_frame_rate": "30/1",
+     "avg_frame_rate": "30/1",
+     "nb_frames": "906",
+     "acodec": "aac",
+     "aprofile": "LC",
+     "sample_rate": "48000",
+     "channels": 2,
+     "abitrate": "192135",
+     "format": "mov,mp4,m4a,3gp,3g2,mj2"
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "T-04",
+   "verdict": "未達（仕様確認待ち）",
+   "summary": "検品リストは表示された。ハード失敗0件、警告0件、未実施6件（head-black-frame、duration-mismatch、still-cut、telop-rate、telop-tag-match、zoom-range）。未実施の検品が残るため納品完了ボタンは押せない：「納品完了にできません：未実施の検品 6件（仕様確認待ち）」",
+   "evidence": {
+    "pending": [
+     {
+      "id": "head-black-frame",
+      "checkId": "head-black-frame",
+      "status": "pending",
+      "hard": true,
+      "detail": "判定に使う「数フレーム」の枚数と、黒とみなす平均輝度のしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+     },
+     {
+      "id": "duration-mismatch",
+      "checkId": "duration-mismatch",
+      "status": "pending",
+      "hard": true,
+      "detail": "総尺 30.200秒／想定 30.200秒（差 0.000秒、基準0.5秒以内）。尺は基準内です。ただし「ファイルサイズの異常な小ささ」の判定基準が仕様書で定義されていないため、この項目は未完了です（仕様確認待ち） ファイルサイズ 25,932,232 バイト"
+     },
+     {
+      "id": "still-cut",
+      "checkId": "still-cut",
+      "status": "pending",
+      "hard": false,
+      "detail": "「差分量」の計算方法と、固定画とみなすしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+     },
+     {
+      "id": "telop-rate",
+      "checkId": "telop-rate",
+      "status": "pending",
+      "hard": false,
+      "detail": "表示秒数の目安（1文1.4〜2.2秒）の判定は、「1文」の区切り方が仕様書で定義されていないため未実施です（仕様確認待ち）。文字数密度（14文字/秒）は上記のとおり判定済みです"
+     },
+     {
+      "id": "telop-tag-match",
+      "checkId": "telop-tag-match",
+      "status": "pending",
+      "hard": false,
+      "detail": "テロップ文から食材名・動作語を取り出す方法と「明らかな不一致」の基準が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+     },
+     {
+      "id": "zoom-range",
+      "checkId": "zoom-range",
+      "status": "pending",
+      "hard": false,
+      "detail": "中心の「フレームアウト」の判定方法（ズーム後の表示範囲の扱い）と、「毎秒2パーセント程度」の許容幅が仕様書で定義されていないため、総倍率の上限以外は未実施です（仕様確認待ち）"
+     }
+    ]
+   }
+  },
+  {
+   "id": "T-26",
+   "verdict": "参考実施（ダミー素材）",
+   "summary": "書き出しログに「-b:a 192k」の記録あり=true、実測平均 192.1kbps（基準172.8〜211.2）、AAC-LC 48kHz ステレオ、デコード後の音声実長 30208.0ms − 映像尺 30200.0ms ＝ +8.0ms（基準：33ms以内）。実素材での実施は未実施",
+   "evidence": {}
+  },
+  {
+   "id": "T-05",
+   "verdict": "合格（PC参考）",
+   "summary": "再読み込み後に下書き（最新の世代）から再開し、カット構成とテロップが一致=true（12カット）。正常終了扱いのため復旧ダイアログは出ない（表示=false）。再開後はセグメント未リンクで、受け渡しZIPの再読み込みを促す。PWA再起動はiPhoneで要確認",
+   "evidence": {
+    "before": [
+     [
+      "c01",
+      "タコを茹でて切る"
+     ],
+     [
+      "c02",
+      "にんにくを丁寧に潰す"
+     ],
+     [
+      "c03",
+      "オリーブオイルで炒める"
+     ],
+     [
+      "c04",
+      "唐辛子を加える"
+     ],
+     [
+      "c06",
+      "トマトを潰す"
+     ],
+     [
+      "c07",
+      "弱火で煮詰める"
+     ],
+     [
+      "c08",
+      "パスタを茹でる"
+     ],
+     [
+      "c09",
+      "茹で汁を足す"
+     ],
+     [
+      "c10",
+      "パンで和える"
+     ],
+     [
+      "c11",
+      null
+     ],
+     [
+      "c12",
+      "パセリを散らす"
+     ],
+     [
+      "c13",
+      "完成"
+     ]
+    ],
+    "after": [
+     [
+      "c01",
+      "タコを茹でて切る"
+     ],
+     [
+      "c02",
+      "にんにくを丁寧に潰す"
+     ],
+     [
+      "c03",
+      "オリーブオイルで炒める"
+     ],
+     [
+      "c04",
+      "唐辛子を加える"
+     ],
+     [
+      "c06",
+      "トマトを潰す"
+     ],
+     [
+      "c07",
+      "弱火で煮詰める"
+     ],
+     [
+      "c08",
+      "パスタを茹でる"
+     ],
+     [
+      "c09",
+      "茹で汁を足す"
+     ],
+     [
+      "c10",
+      "パンで和える"
+     ],
+     [
+      "c11",
+      null
+     ],
+     [
+      "c12",
+      "パセリを散らす"
+     ],
+     [
+      "c13",
+      "完成"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "T-07",
+   "verdict": "合格（PC参考）",
+   "summary": "警告表示=true、書き出しブロック=true（・セグメントのパラメータ不一致：c03（segmentFinal：フレームレート：CFRではありません（stts の間隔が2種類）／segmentFinal：照合2：avcC（SPS/PPS）のバイト列が他のセグメントと一致しません））",
+   "evidence": {
+    "report": "受け渡しZIPの project.json\n欠落・未知の項目はありません\nパラメータ不一致：segments/c03_final.mp4（フレームレート：CFRではありません（stts の間隔が2種類）／照合2：avcC（SPS/PPS）のバイト列が他のセグメントと一致しません）\nCFRではないセグメント：segments/c03_final.mp4（このセグメントを含む書き出しはブロックします）"
+   }
+  },
+  {
+   "id": "T-08",
+   "verdict": "合格（PC参考）",
+   "summary": "param：ブロック=true「・セグメントのパラメータ不一致：c04（segmentFinal：照合2：avcC（SPS/PPS）のバイト列が他のセグメントと一致しません／segmentFinal：x264 SEI：crf=23.0（固定表：20.0）／segmentFinal：照合3：x264 SEI が他のセグメントと一致しません（crf=23.0／他=20.0））」 ／ noaudio：ブロック=true「・セグメントのパラメータ不一致：まとめ画面（summary）（segmentFinal：音声トラックがありません）」",
+   "evidence": [
+    {
+     "v": "param",
+     "ok": true,
+     "line": "・セグメントのパラメータ不一致：c04（segmentFinal：照合2：avcC（SPS/PPS）のバイト列が他のセグメントと一致しません／segmentFinal：x264 SEI：crf=23.0（固定表：20.0）／segmentFinal：照合3：x264 SEI が他のセグメントと一致しません（crf=23.0／他=20.0））",
+     "report": "受け渡しZIPの project.json\n欠落・未知の項目はありません\nパラメータ不一致：segments/c04_final.mp4（照合2：avcC（SPS/PPS）のバイト列が他のセグメントと一致しません／x264 SEI：crf=23.0（固定表：20.0）／照合3：x264 SEI が他のセグメントと一致しません（crf=23.0／他=20.0））"
+    },
+    {
+     "v": "noaudio",
+     "ok": true,
+     "line": "・セグメントのパラメータ不一致：まとめ画面（summary）（segmentFinal：音声トラックがありません）",
+     "report": "受け渡しZIPの project.json\n欠落・未知の項目はありません\nパラメータ不一致：segments/summary_final.mp4（音声トラックがありません）"
+    }
+   ]
+  },
+  {
+   "id": "T-09",
+   "verdict": "合格（PC参考）",
+   "summary": "拒否と理由表示=true：「 読み込みを拒否しました。」。編集画面へ進むボタンは非表示、プロジェクトは開かれていない",
+   "evidence": {}
+  },
+  {
+   "id": "T-10",
+   "verdict": "合格（PC参考）",
+   "summary": "unknownkey：停止=true「検証で問題が見つかったため、読み込みを止めました。一部の項目を落として開くことはしません。  未知の項目があります：cuts[0].bgm」 ／ missingkey：停止=true「検証で問題が見つかったため、読み込みを止めました。一部の項目を落として開くことはしません。  必須項目がありません：cuts[1].speed」 ／ badtrim：停止=true「検証で問題が見つかったため、読み込みを止めました。一部の項目を落として開くことはしません。  cuts[0]（c01）の trimOutFrame=999 が範囲外です（0〜66）」 ／ qcAcknowledgements付き：正常に読み込み=true",
+   "evidence": [
+    {
+     "v": "unknownkey",
+     "stopped": true,
+     "msg": "検証で問題が見つかったため、読み込みを止めました。一部の項目を落として開くことはしません。  未知の項目があります：cuts[0].bgm"
+    },
+    {
+     "v": "missingkey",
+     "stopped": true,
+     "msg": "検証で問題が見つかったため、読み込みを止めました。一部の項目を落として開くことはしません。  必須項目がありません：cuts[1].speed"
+    },
+    {
+     "v": "badtrim",
+     "stopped": true,
+     "msg": "検証で問題が見つかったため、読み込みを止めました。一部の項目を落として開くことはしません。  cuts[0]（c01）の trimOutFrame=999 が範囲外です（0〜66）"
+    }
+   ]
+  },
+  {
+   "id": "T-11",
+   "verdict": "合格（PC参考）",
+   "summary": "−1fを70回押しても表示9フレームで停止（in 0／out 9）、ツールチップ「カットの最小長は9フレーム（300ms）です。これより短くはできません」。左端ドラッグも9フレームで停止（in 51／out 60）。最後の1件の削除で確認ダイアログ表示、カット0件で書き出しボタン無効=true「書き出しできません：\n・カットが0件のため書き出せません」",
+   "evidence": {}
+  },
+  {
+   "id": "T-12",
+   "verdict": "合格（PC参考）",
+   "summary": "プロセス強制終了後の起動で復旧ダイアログを最初に表示=true、直前の自動保存時点（テロップ修正済み）まで復旧=true。iPhoneのPWA強制終了は実機で要確認",
+   "evidence": {
+    "dlg": "前回の作業を復旧しますか？\n\n前回は正常に終了しませんでした。自動保存（下書き）の世代から選んで復旧できます。\n\n1. 2026/12/5 19:04:50\nカット 13件／総尺 30.20秒\n2. 2026/12/5 19:04:45\nカット 13件／総尺 30.20秒"
+   }
+  },
+  {
+   "id": "T-13",
+   "verdict": "合格（PC参考）",
+   "summary": "カット数 13→6 の保存で確認ダイアログ「カット数が 13 → 6 に減りました（半減以下）。 この状態を下書きの世代として確定しますか？「確定しない」を選ぶと、」を表示。「確定しない」を選ぶと、確定済みの最新世代はカット13件のまま（6件の世代は未確定）",
+   "evidence": {
+    "gens": [
+     {
+      "seq": 1,
+      "cutCount": 13,
+      "confirmed": true
+     },
+     {
+      "seq": 2,
+      "cutCount": 13,
+      "confirmed": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "T-14",
+   "verdict": "合格（PC参考）",
+   "summary": "指紋不一致の赤色警告=true、自動リンクされない=true（書き出しブロック=true）、本人が明示確認した後にリンク=true",
+   "evidence": {
+    "report": "受け渡しZIPの project.json\n欠落・未知の項目はありません\n別ファイルの可能性：segments/c05_final.mp4（サイズ 2326768／記録 1790203。sha256 不一致）\n内容を確認したうえでリンクする"
+   }
+  },
+  {
+   "id": "T-15",
+   "verdict": "合格（PC参考）",
+   "summary": "タイムライン上の欠落表示（赤枠・「欠落」）=true、書き出しブロック=true「・セグメント欠落・未リンク：c06（segments/c06_final.mp4 がZIPにありません。）」",
+   "evidence": {}
+  },
+  {
+   "id": "T-16",
+   "verdict": "未達（仕様確認待ち）",
+   "summary": "先頭黒フレームの判定は「pending」：判定に使う「数フレーム」の枚数と、黒とみなす平均輝度のしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）。納品完了ボタンは押せないが、理由は未実施の検品が残っているためで、黒フレームの検出によるものではない",
+   "evidence": {}
+  },
+  {
+   "id": "T-17",
+   "verdict": "合格（PC参考）",
+   "summary": "silence-range-f360「12.00秒〜14.20秒（2.20秒間）が-40dB以下です（基準：-40dB以下が0.5秒以上）。開始フレーム 360」。ジャンプ後の選択カット=c07（無音を入れたのは c07）",
+   "evidence": {
+    "sil": [
+     {
+      "id": "silence-range",
+      "checkId": "silence-range-f360",
+      "status": "warn",
+      "hard": false,
+      "detail": "12.00秒〜14.20秒（2.20秒間）が-40dB以下です（基準：-40dB以下が0.5秒以上）。開始フレーム 360",
+      "jumpFrame": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "T-18",
+   "verdict": "一部実施（検品関数の単体確認）",
+   "summary": "統合ラウドネス -20.0 を与えた場合：warn「統合ラウドネス -20.00 LUFS（基準：-16 ±1 LUFS。書き出し原本で測定）」。アプリの書き出しは常にloudnormで-16に合わせるため、通常の操作で-20 LUFSの書き出しは作れない。実ファイルでの確認方法は要相談",
+   "evidence": {
+    "id": "loudness",
+    "checkId": "loudness",
+    "status": "warn",
+    "detail": "統合ラウドネス -20.00 LUFS（基準：-16 ±1 LUFS。書き出し原本で測定）"
+   }
+  },
+  {
+   "id": "T-19",
+   "verdict": "合格（PC参考）",
+   "summary": "書き出し中（loudnorm処理中）に閉じて再起動：成果物の表示=false、検品結果=なし。書き出しファイルはメモリ上にのみ作り、完成するまで保存も表示もしない設計",
+   "evidence": {}
+  },
+  {
+   "id": "T-20",
+   "verdict": "合格（PC参考）",
+   "summary": "タイムラインの警告色=true（c02 18.0字/秒 60f / 2000ms）、検品リスト：warn「c02：36文字 ÷ 2.00秒 ＝ 18.0文字/秒（基準：14文字/秒以下）」",
+   "evidence": {}
+  },
+  {
+   "id": "T-21",
+   "verdict": "未達（仕様確認待ち）",
+   "summary": "中心 (0.00, 0.00) のカット c08：pass「c08：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.00, 0.00)」。フレームアウトの判定は未実施：「中心の「フレームアウト」の判定方法（ズーム後の表示範囲の扱い）と、「毎秒2パーセント程度」の許容幅が仕様書で定義されていないため、総倍率の上限以外は未実施です（仕様確認待ち）」",
+   "evidence": {}
+  },
+  {
+   "id": "T-23",
+   "verdict": "一部実施（v1変換は仕様確認待ち）",
+   "summary": "schemaVersion 2：変換内容の表示=true（「変換：schemaVersion 2 → 3：summaryScreen に needsRerender（初期値 false）を補いました。それ以外の項目は変更していません」）、保存は schemaVersion 3・summaryScreen.needsRerender=false、別名「fixture_dummy_2026-12-06_v3_20261205-190525.json」で書き出し（元ファイルは変更しない）。schemaVersion 1：読み込みを止めた「検証で問題が見つかったため、読み込みを止めました。一部の項目を落として開くことはしません。」",
+   "evidence": {}
+  },
+  {
+   "id": "T-27",
+   "verdict": "一部実施（テロップ修正後の再書き出しは焼き込み未実装）",
+   "summary": "テロップ修正で telop-rate-c02 の記録が失効=true（invalidatedAt 2026-12-05T19:05:32.783Z、理由「テロップ文の修正（カット c02）」、記録は削除されず残る）。修正後の再書き出しは、焼き込み未実装のためブロックされる（true）。silence-range（silence-range-f360）を確認済みにして書き出しを再実行→失効=true、警告は再び未確認として表示=true",
+   "evidence": {
+    "acked": [
+     {
+      "checkId": "telop-rate-c02",
+      "acknowledgedAt": "2026-12-05T19:05:32.537Z",
+      "note": "意図的に長い"
+     }
+    ],
+    "afterEdit": [
+     {
+      "checkId": "telop-rate-c02",
+      "acknowledgedAt": "2026-12-05T19:05:32.537Z",
+      "note": "意図的に長い",
+      "invalidatedAt": "2026-12-05T19:05:32.783Z",
+      "invalidatedReason": "テロップ文の修正（カット c02）"
+     }
+    ],
+    "acks2": [
+     {
+      "checkId": "silence-range-f360",
+      "acknowledgedAt": "2026-12-05T19:05:40.309Z",
+      "note": "",
+      "invalidatedAt": "2026-12-05T19:05:40.437Z",
+      "invalidatedReason": "書き出しの再実行"
+     }
+    ]
+   }
+  },
+  {
+   "id": "追加-apad",
+   "verdict": "確認済み",
+   "summary": "c09の音声を表示尺より6フレーム短くしたZIP：デコード後の音声実長 30208.0ms − 映像尺 30200.0ms ＝ +8.0ms（基準：33ms以内）。総尺 30.200秒／想定 30.200秒（差 0.000秒、基準0.5秒以内）",
+   "evidence": {}
+  },
+  {
+   "id": "追加-speed",
+   "verdict": "確認済み",
+   "summary": "速度2.0倍のカット：warn「c05：速度 2倍（1.5倍超。指定済みか確認してください）」",
+   "evidence": {}
+  },
+  {
+   "id": "T-06",
+   "verdict": "未実施（iPhone実機・実素材が必要）",
+   "summary": "回転メタデータ付きMOV由来のセグメントが必要（実素材）。アプリ側の読み込み時の向きの照合（tkhd行列）は実装済み",
+   "evidence": {}
+  },
+  {
+   "id": "T-22",
+   "verdict": "未実施（iPhone実機・実素材が必要）",
+   "summary": "iPhone実機で30分連続編集が必要。メモリ逼迫の検出は未実装（仕様確認待ち）",
+   "evidence": {}
+  },
+  {
+   "id": "T-24",
+   "verdict": "未実施（iPhone実機・実素材が必要）",
+   "summary": "実素材の受け渡しZIPが必要（loudnormのdynamic切り替えの確認）",
+   "evidence": {}
+  },
+  {
+   "id": "T-25",
+   "verdict": "未実施（iPhone実機・実素材が必要）",
+   "summary": "実素材の書き出しを本人が耳で確認する。境界フェードの有効化の操作経路は仕様確認待ち",
+   "evidence": {}
+  }
+ ]
+}

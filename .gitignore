@@ -1,3 +1,4 @@
 node_modules/
 *.zip
 tests/out/
+__pycache__/

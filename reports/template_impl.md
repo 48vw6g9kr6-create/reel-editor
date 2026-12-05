@@ -19,7 +19,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 動作するページ | {{URL}} |
+| 動作するページ | https://48vw6g9kr6-create.github.io/reel-editor/ （GitHub Pagesの有効化後に開けます。有効化の手順は本人への返信に記載） |
 | ソース | docs/（アプリ本体）、tools/（テスト素材の生成）、tests/acceptance.mjs（受け入れテストの自動実行） |
 | 月額コスト | 0円（GitHub Pages の無料枠のみ。サーバー、有料API、有料ストレージは使っていません） |
 | 同梱物 | ffmpeg.wasm 0.12.10（シングルスレッド）、fflate 0.8.2、IPA明朝（サブセット化なし）。いずれもPoCで検証した版と同一 |
@@ -53,7 +53,11 @@
 - 素材：tools/gen_fixture.py で生成したダミーの受け渡しZIP（約52MB、13カット＋まとめ画面、固定表どおり、音声192k）と、その変種19種類です。本人の素材は使っていません
 - 第9.1章のとおり、合格判定はiPhone実機でのみ行います。下表の「合格」はPCでの参考結果です
 
+集計（27項目）：合格（PC参考）15件／一部実施 4件／未達（仕様確認待ち）3件／参考実施（ダミー素材）1件／未実施（iPhone実機・実素材が必要）4件
+
 {{RESULTS}}
+
+元データ：reports/raw/acceptance_results.json（全項目の記録）、reports/raw/T03_export_log.txt（書き出しログ。ffmpegのログ全文を含む）、reports/raw/T03_qc.json（検品結果）
 
 ### iPhone実機・実素材が必要で、未実施の項目
 | 項目 | 理由 |

@@ -1,0 +1,718 @@
+書き出し開始 2026-12-05T19:04:28.008Z
+プロジェクト fixture_dummy_2026-12-06
+音声ビットレートの指定：192kbps（-b:a 192k）
+[2026-12-05T19:04:28.008Z] ffmpeg.wasm を準備しています（初回は約31MBを取得します）
+[2026-12-05T19:04:28.195Z] セグメントを準備中：segments/c01_final.mp4
+[2026-12-05T19:04:28.206Z] セグメントを準備中：segments/c02_final.mp4
+[2026-12-05T19:04:28.215Z] セグメントを準備中：segments/c03_final.mp4
+[2026-12-05T19:04:28.223Z] セグメントを準備中：segments/c04_final.mp4
+[2026-12-05T19:04:28.229Z] セグメントを準備中：segments/c05_final.mp4
+[2026-12-05T19:04:28.236Z] セグメントを準備中：segments/c06_final.mp4
+[2026-12-05T19:04:28.245Z] セグメントを準備中：segments/c07_final.mp4
+[2026-12-05T19:04:28.253Z] セグメントを準備中：segments/c08_final.mp4
+[2026-12-05T19:04:28.259Z] セグメントを準備中：segments/c09_final.mp4
+[2026-12-05T19:04:28.266Z] セグメントを準備中：segments/c10_final.mp4
+[2026-12-05T19:04:28.272Z] セグメントを準備中：segments/c11_final.mp4
+[2026-12-05T19:04:28.280Z] セグメントを準備中：segments/c12_final.mp4
+[2026-12-05T19:04:28.288Z] セグメントを準備中：segments/c13_final.mp4
+[2026-12-05T19:04:28.296Z] セグメントを準備中：segments/summary_final.mp4
+境界フェード：無効（既定）
+[2026-12-05T19:04:28.300Z] 音量の測定（loudnorm 1パス目）
+[2026-12-05T19:04:30.189Z] 連結と音声の書き出し（loudnorm 2パス目、音声の再エンコード1回）
+[2026-12-05T19:04:32.307Z] 書き出しファイルを検査しています
+書き出し完了 5682ms／25,932,232バイト
+音声の実測平均ビットレート：192.1kbps（表示のみ。合否には使いません）
+loudnorm：1パス目 -18.99 LUFS → 2パス目 linear
+デコード後の音声実長 30208.0ms
+
+---- ffmpeg ログ ----
+$ ffmpeg -i in_00.mp4 -i in_01.mp4 -i in_02.mp4 -i in_03.mp4 -i in_04.mp4 -i in_05.mp4 -i in_06.mp4 -i in_07.mp4 -i in_08.mp4 -i in_09.mp4 -i in_10.mp4 -i in_11.mp4 -i in_12.mp4 -i in_13.mp4 -filter_complex [0:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s0];[1:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s1];[2:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=100800,atrim=start_sample=0:end_sample=100800,asetpts=PTS-STARTPTS[s2];[3:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=91200,atrim=start_sample=0:end_sample=91200,asetpts=PTS-STARTPTS[s3];[4:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s4];[5:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=86400,atrim=start_sample=0:end_sample=86400,asetpts=PTS-STARTPTS[s5];[6:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s6];[7:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s7];[8:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=91200,atrim=start_sample=0:end_sample=91200,asetpts=PTS-STARTPTS[s8];[9:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s9];[10:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s10];[11:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s11];[12:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=129600,atrim=start_sample=0:end_sample=129600,asetpts=PTS-STARTPTS[s12];[13:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=144000,atrim=start_sample=0:end_sample=144000,asetpts=PTS-STARTPTS[s13];[s0][s1][s2][s3][s4][s5][s6][s7][s8][s9][s10][s11][s12][s13]concat=n=14:v=0:a=1[acat];[acat]loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json[aout] -map [aout] -f null -
+ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
+  built with emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.40 (5c27e79dd0a9c4e27ef2326841698cdd4f6b5784)
+  configuration: --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-I/opt/include -O3 -msimd128' --extra-cxxflags='-I/opt/include -O3 -msimd128' --disable-pthreads --disable-w32threads --disable-os2threads --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx --enable-libmp3lame --enable-libtheora --enable-libvorbis --enable-libopus --enable-zlib --enable-libwebp --enable-libfreetype --enable-libfribidi --enable-libass --enable-libzimg
+  libavutil      57. 28.100 / 57. 28.100
+  libavcodec     59. 37.100 / 59. 37.100
+  libavformat    59. 27.100 / 59. 27.100
+  libavdevice    59.  7.100 / 59.  7.100
+  libavfilter     8. 44.100 /  8. 44.100
+  libswscale      6.  7.100 /  6.  7.100
+  libswresample   4.  7.100 /  4.  7.100
+  libpostproc    56.  6.100 / 56.  6.100
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'in_00.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7639 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7431 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #1, mov,mp4,m4a,3gp,3g2,mj2, from 'in_01.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 7617 kb/s
+  Stream #1:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7409 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #1:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #2, mov,mp4,m4a,3gp,3g2,mj2, from 'in_02.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.10, start: 0.000000, bitrate: 8412 kb/s
+  Stream #2:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8203 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #2:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #3, mov,mp4,m4a,3gp,3g2,mj2, from 'in_03.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6837 kb/s
+  Stream #3:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6629 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #3:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #4, mov,mp4,m4a,3gp,3g2,mj2, from 'in_04.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 7160 kb/s
+  Stream #4:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6952 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #4:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #5, mov,mp4,m4a,3gp,3g2,mj2, from 'in_05.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:01.80, start: 0.000000, bitrate: 7818 kb/s
+  Stream #5:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7609 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #5:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #6, mov,mp4,m4a,3gp,3g2,mj2, from 'in_06.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 8460 kb/s
+  Stream #6:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8253 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #6:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #7, mov,mp4,m4a,3gp,3g2,mj2, from 'in_07.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6672 kb/s
+  Stream #7:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6464 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #7:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #8, mov,mp4,m4a,3gp,3g2,mj2, from 'in_08.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6904 kb/s
+  Stream #8:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6695 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #8:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #9, mov,mp4,m4a,3gp,3g2,mj2, from 'in_09.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7147 kb/s
+  Stream #9:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6939 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #9:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #10, mov,mp4,m4a,3gp,3g2,mj2, from 'in_10.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 7840 kb/s
+  Stream #10:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7631 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #10:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #11, mov,mp4,m4a,3gp,3g2,mj2, from 'in_11.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7631 kb/s
+  Stream #11:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7423 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #11:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #12, mov,mp4,m4a,3gp,3g2,mj2, from 'in_12.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.70, start: 0.000000, bitrate: 8224 kb/s
+  Stream #12:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8017 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #12:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #13, mov,mp4,m4a,3gp,3g2,mj2, from 'in_13.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:03.00, start: 0.000000, bitrate: 357 kb/s
+  Stream #13:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 151 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #13:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Stream mapping:
+  Stream #0:1 (aac) -> aformat:default
+  Stream #1:1 (aac) -> aformat:default
+  Stream #2:1 (aac) -> aformat:default
+  Stream #3:1 (aac) -> aformat:default
+  Stream #4:1 (aac) -> aformat:default
+  Stream #5:1 (aac) -> aformat:default
+  Stream #6:1 (aac) -> aformat:default
+  Stream #7:1 (aac) -> aformat:default
+  Stream #8:1 (aac) -> aformat:default
+  Stream #9:1 (aac) -> aformat:default
+  Stream #10:1 (aac) -> aformat:default
+  Stream #11:1 (aac) -> aformat:default
+  Stream #12:1 (aac) -> aformat:default
+  Stream #13:1 (aac) -> aformat:default
+  loudnorm:default -> Stream #0:0 (pcm_s16le)
+Output #0, null, to 'pipe:':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Stream #0:0: Audio: pcm_s16le, 192000 Hz, stereo, s16, 6144 kb/s
+    Metadata:
+      encoder         : Lavc59.37.100 pcm_s16le
+size=N/A time=00:00:00.00 bitrate=N/A speed=   0x    
+size=N/A time=00:00:09.70 bitrate=N/A speed=19.2x    
+size=N/A time=00:00:22.00 bitrate=N/A speed=21.9x    
+size=N/A time=00:00:30.20 bitrate=N/A speed=22.8x    
+video:0kB audio:22650kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+[Parsed_loudnorm_57 @ 0x2167e40] 
+{
+	"input_i" : "-18.99",
+	"input_tp" : "-11.74",
+	"input_lra" : "5.60",
+	"input_thresh" : "-28.99",
+	"output_i" : "-16.00",
+	"output_tp" : "-9.15",
+	"output_lra" : "5.60",
+	"output_thresh" : "-26.00",
+	"normalization_type" : "dynamic",
+	"target_offset" : "0.00"
+}
+Aborted()
+$ ffmpeg -f concat -safe 0 -i list.ffconcat -i in_00.mp4 -i in_01.mp4 -i in_02.mp4 -i in_03.mp4 -i in_04.mp4 -i in_05.mp4 -i in_06.mp4 -i in_07.mp4 -i in_08.mp4 -i in_09.mp4 -i in_10.mp4 -i in_11.mp4 -i in_12.mp4 -i in_13.mp4 -filter_complex [1:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s0];[2:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s1];[3:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=100800,atrim=start_sample=0:end_sample=100800,asetpts=PTS-STARTPTS[s2];[4:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=91200,atrim=start_sample=0:end_sample=91200,asetpts=PTS-STARTPTS[s3];[5:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s4];[6:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=86400,atrim=start_sample=0:end_sample=86400,asetpts=PTS-STARTPTS[s5];[7:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s6];[8:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s7];[9:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=91200,atrim=start_sample=0:end_sample=91200,asetpts=PTS-STARTPTS[s8];[10:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s9];[11:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s10];[12:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s11];[13:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=129600,atrim=start_sample=0:end_sample=129600,asetpts=PTS-STARTPTS[s12];[14:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=144000,atrim=start_sample=0:end_sample=144000,asetpts=PTS-STARTPTS[s13];[s0][s1][s2][s3][s4][s5][s6][s7][s8][s9][s10][s11][s12][s13]concat=n=14:v=0:a=1[acat];[acat]loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=-18.99:measured_TP=-11.74:measured_LRA=5.60:measured_thresh=-28.99:offset=0.00:linear=true:print_format=json[aout] -map 0:v -map [aout] -c:v copy -c:a aac -profile:a aac_low -b:a 192k -ar 48000 -ac 2 -movflags +faststart out.mp4
+ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
+  built with emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.40 (5c27e79dd0a9c4e27ef2326841698cdd4f6b5784)
+  configuration: --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-I/opt/include -O3 -msimd128' --extra-cxxflags='-I/opt/include -O3 -msimd128' --disable-pthreads --disable-w32threads --disable-os2threads --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx --enable-libmp3lame --enable-libtheora --enable-libvorbis --enable-libopus --enable-zlib --enable-libwebp --enable-libfreetype --enable-libfribidi --enable-libass --enable-libzimg
+  libavutil      57. 28.100 / 57. 28.100
+  libavcodec     59. 37.100 / 59. 37.100
+  libavformat    59. 27.100 / 59. 27.100
+  libavdevice    59.  7.100 / 59.  7.100
+  libavfilter     8. 44.100 /  8. 44.100
+  libswscale      6.  7.100 /  6.  7.100
+  libswresample   4.  7.100 /  4.  7.100
+  libpostproc    56.  6.100 / 56.  6.100
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xdfa270] Auto-inserting h264_mp4toannexb bitstream filter
+Input #0, concat, from 'list.ffconcat':
+  Duration: N/A, start: 0.000000, bitrate: 7431 kb/s
+  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7431 kb/s, 30 fps, 30 tbr, 15360 tbn
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+Input #1, mov,mp4,m4a,3gp,3g2,mj2, from 'in_00.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7639 kb/s
+  Stream #1:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7431 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #1:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #2, mov,mp4,m4a,3gp,3g2,mj2, from 'in_01.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 7617 kb/s
+  Stream #2:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7409 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #2:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #3, mov,mp4,m4a,3gp,3g2,mj2, from 'in_02.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.10, start: 0.000000, bitrate: 8412 kb/s
+  Stream #3:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8203 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #3:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #4, mov,mp4,m4a,3gp,3g2,mj2, from 'in_03.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6837 kb/s
+  Stream #4:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6629 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #4:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #5, mov,mp4,m4a,3gp,3g2,mj2, from 'in_04.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 7160 kb/s
+  Stream #5:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6952 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #5:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #6, mov,mp4,m4a,3gp,3g2,mj2, from 'in_05.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:01.80, start: 0.000000, bitrate: 7818 kb/s
+  Stream #6:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7609 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #6:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #7, mov,mp4,m4a,3gp,3g2,mj2, from 'in_06.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 8460 kb/s
+  Stream #7:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8253 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #7:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #8, mov,mp4,m4a,3gp,3g2,mj2, from 'in_07.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6672 kb/s
+  Stream #8:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6464 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #8:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #9, mov,mp4,m4a,3gp,3g2,mj2, from 'in_08.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6904 kb/s
+  Stream #9:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6695 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #9:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #10, mov,mp4,m4a,3gp,3g2,mj2, from 'in_09.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7147 kb/s
+  Stream #10:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6939 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #10:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #11, mov,mp4,m4a,3gp,3g2,mj2, from 'in_10.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 7840 kb/s
+  Stream #11:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7631 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #11:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #12, mov,mp4,m4a,3gp,3g2,mj2, from 'in_11.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7631 kb/s
+  Stream #12:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7423 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #12:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 191 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #13, mov,mp4,m4a,3gp,3g2,mj2, from 'in_12.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:02.70, start: 0.000000, bitrate: 8224 kb/s
+  Stream #13:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8017 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #13:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Input #14, mov,mp4,m4a,3gp,3g2,mj2, from 'in_13.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf60.16.100
+  Duration: 00:00:03.00, start: 0.000000, bitrate: 357 kb/s
+  Stream #14:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 151 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #14:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Stream mapping:
+  Stream #1:1 (aac) -> aformat:default
+  Stream #2:1 (aac) -> aformat:default
+  Stream #3:1 (aac) -> aformat:default
+  Stream #4:1 (aac) -> aformat:default
+  Stream #5:1 (aac) -> aformat:default
+  Stream #6:1 (aac) -> aformat:default
+  Stream #7:1 (aac) -> aformat:default
+  Stream #8:1 (aac) -> aformat:default
+  Stream #9:1 (aac) -> aformat:default
+  Stream #10:1 (aac) -> aformat:default
+  Stream #11:1 (aac) -> aformat:default
+  Stream #12:1 (aac) -> aformat:default
+  Stream #13:1 (aac) -> aformat:default
+  Stream #14:1 (aac) -> aformat:default
+  Stream #0:0 -> #0:0 (copy)
+  loudnorm:default -> Stream #0:1 (aac)
+frame=    0 fps=0.0 q=-1.0 size=       0kB time=-577014:32:22.77 bitrate=  -0.0kbits/s speed=N/A    
+Output #0, mp4, to 'out.mp4':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], q=2-31, 7431 kb/s, 30 fps, 30 tbr, 15360 tbn
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #0:1: Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s
+    Metadata:
+      encoder         : Lavc59.37.100 aac
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
+frame=  203 fps=0.0 q=-1.0 size=    6400kB time=00:00:06.69 bitrate=7826.8kbits/s speed=13.4x    
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
+frame=  524 fps=524 q=-1.0 size=   16128kB time=00:00:17.36 bitrate=7607.7kbits/s speed=17.4x    
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
+frame=  817 fps=543 q=-1.0 size=   25088kB time=00:00:27.15 bitrate=7567.8kbits/s speed=18.1x    
+[mp4 @ 0x151c830] Starting second pass: moving the moov atom to the beginning of the file
+frame=  906 fps=566 q=-1.0 Lsize=   25324kB time=00:00:30.20 bitrate=6867.6kbits/s speed=18.9x    
+video:24582kB audio:709kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.133804%
+[Parsed_loudnorm_57 @ 0x14886b0] 
+{
+	"input_i" : "-19.01",
+	"input_tp" : "-11.74",
+	"input_lra" : "5.60",
+	"input_thresh" : "-29.01",
+	"output_i" : "-16.02",
+	"output_tp" : "-8.75",
+	"output_lra" : "5.60",
+	"output_thresh" : "-26.02",
+	"normalization_type" : "linear",
+	"target_offset" : "0.02"
+}
+[aac @ 0x151ca40] Qavg: 662.315
+Aborted()
+$ ffmpeg -i out.mp4 -map 0:a -ac 1 -ar 48000 -f s16le pcm.raw
+ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
+  built with emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.40 (5c27e79dd0a9c4e27ef2326841698cdd4f6b5784)
+  configuration: --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-I/opt/include -O3 -msimd128' --extra-cxxflags='-I/opt/include -O3 -msimd128' --disable-pthreads --disable-w32threads --disable-os2threads --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx --enable-libmp3lame --enable-libtheora --enable-libvorbis --enable-libopus --enable-zlib --enable-libwebp --enable-libfreetype --enable-libfribidi --enable-libass --enable-libzimg
+  libavutil      57. 28.100 / 57. 28.100
+  libavcodec     59. 37.100 / 59. 37.100
+  libavformat    59. 27.100 / 59. 27.100
+  libavdevice    59.  7.100 / 59.  7.100
+  libavfilter     8. 44.100 /  8. 44.100
+  libswscale      6.  7.100 /  6.  7.100
+  libswresample   4.  7.100 /  4.  7.100
+  libpostproc    56.  6.100 / 56.  6.100
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Duration: 00:00:30.20, start: 0.000000, bitrate: 6869 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6668 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Stream mapping:
+  Stream #0:1 -> #0:0 (aac (native) -> pcm_s16le (native))
+Output #0, s16le, to 'pcm.raw':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Stream #0:0(und): Audio: pcm_s16le, 48000 Hz, mono, s16, 768 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc59.37.100 pcm_s16le
+size=    2832kB time=00:00:30.20 bitrate= 768.0kbits/s speed= 533x    
+video:0kB audio:2832kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.000000%
+Aborted()
+$ ffmpeg -i out.mp4 -map 0:a -af silencedetect=noise=-40dB:d=0.5,loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null -
+ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
+  built with emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.40 (5c27e79dd0a9c4e27ef2326841698cdd4f6b5784)
+  configuration: --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-I/opt/include -O3 -msimd128' --extra-cxxflags='-I/opt/include -O3 -msimd128' --disable-pthreads --disable-w32threads --disable-os2threads --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx --enable-libmp3lame --enable-libtheora --enable-libvorbis --enable-libopus --enable-zlib --enable-libwebp --enable-libfreetype --enable-libfribidi --enable-libass --enable-libzimg
+  libavutil      57. 28.100 / 57. 28.100
+  libavcodec     59. 37.100 / 59. 37.100
+  libavformat    59. 27.100 / 59. 27.100
+  libavdevice    59.  7.100 / 59.  7.100
+  libavfilter     8. 44.100 /  8. 44.100
+  libswscale      6.  7.100 /  6.  7.100
+  libswresample   4.  7.100 /  4.  7.100
+  libpostproc    56.  6.100 / 56.  6.100
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Duration: 00:00:30.20, start: 0.000000, bitrate: 6869 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6668 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Stream mapping:
+  Stream #0:1 -> #0:0 (aac (native) -> pcm_s16le (native))
+Output #0, null, to 'pipe:':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Stream #0:0(und): Audio: pcm_s16le, 192000 Hz, stereo, s16, 6144 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc59.37.100 pcm_s16le
+size=N/A time=00:00:05.60 bitrate=N/A speed=20.2x    
+size=N/A time=00:00:18.10 bitrate=N/A speed=23.2x    
+size=N/A time=00:00:30.20 bitrate=N/A speed=24.7x    
+video:0kB audio:22656kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+[Parsed_loudnorm_1 @ 0xfbf570] 
+{
+	"input_i" : "-16.01",
+	"input_tp" : "-8.73",
+	"input_lra" : "5.60",
+	"input_thresh" : "-26.01",
+	"output_i" : "-16.01",
+	"output_tp" : "-9.04",
+	"output_lra" : "5.60",
+	"output_thresh" : "-26.01",
+	"normalization_type" : "dynamic",
+	"target_offset" : "0.01"
+}
+Aborted()

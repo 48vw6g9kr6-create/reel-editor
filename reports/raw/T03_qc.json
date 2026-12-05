@@ -1,0 +1,281 @@
+{
+ "blocked": false,
+ "result": "書き出しました（5.7秒、25.9MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）",
+ "qc": [
+  {
+   "id": "head-black-frame",
+   "checkId": "head-black-frame",
+   "status": "pending",
+   "hard": true,
+   "detail": "判定に使う「数フレーム」の枚数と、黒とみなす平均輝度のしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+  },
+  {
+   "id": "profile-mismatch",
+   "checkId": "profile-mismatch",
+   "status": "pass",
+   "hard": true,
+   "detail": "1080x1920、30fps CFR、H.264 High@4.2、AAC-LC 48kHz ステレオ、MP4（一致）"
+  },
+  {
+   "id": "duration-mismatch",
+   "checkId": "duration-mismatch",
+   "status": "pending",
+   "hard": true,
+   "detail": "総尺 30.200秒／想定 30.200秒（差 0.000秒、基準0.5秒以内）。尺は基準内です。ただし「ファイルサイズの異常な小ささ」の判定基準が仕様書で定義されていないため、この項目は未完了です（仕様確認待ち） ファイルサイズ 25,932,232 バイト"
+  },
+  {
+   "id": "av-sync-drift",
+   "checkId": "av-sync-drift",
+   "status": "pass",
+   "hard": true,
+   "detail": "デコード後の音声実長 30208.0ms − 映像尺 30200.0ms ＝ +8.0ms（基準：33ms以内）"
+  },
+  {
+   "id": "segment-missing",
+   "checkId": "segment-missing",
+   "status": "pass",
+   "hard": true,
+   "detail": "全カットとまとめ画面のセグメントがリンク済みです"
+  },
+  {
+   "id": "segment-param-mismatch",
+   "checkId": "segment-param-mismatch",
+   "status": "pass",
+   "hard": true,
+   "detail": "照合1〜3で全セグメントが一致しました"
+  },
+  {
+   "id": "still-cut",
+   "checkId": "still-cut",
+   "status": "pending",
+   "hard": false,
+   "detail": "「差分量」の計算方法と、固定画とみなすしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+  },
+  {
+   "id": "silence-range",
+   "checkId": "silence-range",
+   "status": "pass",
+   "hard": false,
+   "detail": "-40dB以下が0.5秒以上続く区間はありません"
+  },
+  {
+   "id": "loudness",
+   "checkId": "loudness",
+   "status": "pass",
+   "hard": false,
+   "detail": "統合ラウドネス -16.01 LUFS（基準：-16 ±1 LUFS。書き出し原本で測定）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c01",
+   "status": "pass",
+   "hard": false,
+   "detail": "c01：8文字 ÷ 2.20秒 ＝ 3.6文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c02",
+   "status": "pass",
+   "hard": false,
+   "detail": "c02：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c03",
+   "status": "pass",
+   "hard": false,
+   "detail": "c03：11文字 ÷ 2.10秒 ＝ 5.2文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c04",
+   "status": "pass",
+   "hard": false,
+   "detail": "c04：7文字 ÷ 1.90秒 ＝ 3.7文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c05",
+   "status": "pass",
+   "hard": false,
+   "detail": "c05：6文字 ÷ 2.00秒 ＝ 3.0文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c06",
+   "status": "pass",
+   "hard": false,
+   "detail": "c06：6文字 ÷ 1.80秒 ＝ 3.3文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c07",
+   "status": "pass",
+   "hard": false,
+   "detail": "c07：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c08",
+   "status": "pass",
+   "hard": false,
+   "detail": "c08：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c09",
+   "status": "pass",
+   "hard": false,
+   "detail": "c09：6文字 ÷ 1.90秒 ＝ 3.2文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c10",
+   "status": "pass",
+   "hard": false,
+   "detail": "c10：6文字 ÷ 2.20秒 ＝ 2.7文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c12",
+   "status": "pass",
+   "hard": false,
+   "detail": "c12：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate-c13",
+   "status": "pass",
+   "hard": false,
+   "detail": "c13：2文字 ÷ 2.70秒 ＝ 0.7文字/秒（基準：14文字/秒以下）"
+  },
+  {
+   "id": "telop-rate",
+   "checkId": "telop-rate",
+   "status": "pending",
+   "hard": false,
+   "detail": "表示秒数の目安（1文1.4〜2.2秒）の判定は、「1文」の区切り方が仕様書で定義されていないため未実施です（仕様確認待ち）。文字数密度（14文字/秒）は上記のとおり判定済みです"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match",
+   "status": "pending",
+   "hard": false,
+   "detail": "テロップ文から食材名・動作語を取り出す方法と「明らかな不一致」の基準が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c01",
+   "status": "pass",
+   "hard": false,
+   "detail": "c01：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.42)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c02",
+   "status": "pass",
+   "hard": false,
+   "detail": "c02：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c03",
+   "status": "pass",
+   "hard": false,
+   "detail": "c03：ズーム 2.0%/秒、総倍率 1.0420（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c04",
+   "status": "pass",
+   "hard": false,
+   "detail": "c04：ズーム 2.0%/秒、総倍率 1.0380（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c05",
+   "status": "pass",
+   "hard": false,
+   "detail": "c05：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c06",
+   "status": "pass",
+   "hard": false,
+   "detail": "c06：ズーム 2.0%/秒、総倍率 1.0360（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c07",
+   "status": "pass",
+   "hard": false,
+   "detail": "c07：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c08",
+   "status": "pass",
+   "hard": false,
+   "detail": "c08：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c09",
+   "status": "pass",
+   "hard": false,
+   "detail": "c09：ズーム 2.0%/秒、総倍率 1.0380（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c10",
+   "status": "pass",
+   "hard": false,
+   "detail": "c10：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c11",
+   "status": "pass",
+   "hard": false,
+   "detail": "c11：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range-c12",
+   "status": "pass",
+   "hard": false,
+   "detail": "c12：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.50)"
+  },
+  {
+   "id": "zoom-range",
+   "checkId": "zoom-range",
+   "status": "pending",
+   "hard": false,
+   "detail": "中心の「フレームアウト」の判定方法（ズーム後の表示範囲の扱い）と、「毎秒2パーセント程度」の許容幅が仕様書で定義されていないため、総倍率の上限以外は未実施です（仕様確認待ち）"
+  },
+  {
+   "id": "speed-range",
+   "checkId": "speed-range",
+   "status": "pass",
+   "hard": false,
+   "detail": "全カット1.5倍以下（最大 1.5倍）"
+  },
+  {
+   "id": "color-grade",
+   "checkId": "color-grade",
+   "status": "pass",
+   "hard": false,
+   "detail": "明るさ 20%、コントラスト 20%、飽和度 20%、appliedAt=segment（基準：各+20%、セグメントに適用済み）。照合はJSONの値のみで、画素への適用は検証しません"
+  },
+  {
+   "id": "total-duration",
+   "checkId": "total-duration",
+   "status": "pass",
+   "hard": false,
+   "detail": "書き出し実測 30.20秒／想定 30.20秒、カット数 13＋まとめ画面（目安：30〜35秒）"
+  }
+ ],
+ "deliver": "納品完了にできません：未実施の検品 6件（仕様確認待ち）",
+ "deliverDisabled": true
+}
