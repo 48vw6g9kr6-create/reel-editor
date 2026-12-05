@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="リール仕上げ">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<title>リール仕上げエディタ</title>
+</head>
+<body>
+<header class="top">
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-screen="select" role="tab">1 プロジェクト</button>
+    <button class="tab" data-screen="edit" role="tab">2 編集</button>
+    <button class="tab" data-screen="qc" role="tab">3 検品・書き出し</button>
+  </nav>
+  <div class="draftnote" id="draftNote">iPhone内の自動保存は下書きです。正本は書き出したプロジェクトJSONです。</div>
+</header>
+
+<!-- 1. プロジェクト選択画面 -->
+<main id="screen-select" class="screen">
+  <section class="card">
+    <h2>受け渡しZIPを読み込む</h2>
+    <p class="muted">Driveからダウンロードした受け渡しZIP（project.json、segments/、thumbs/）を選びます。ZIPはこの端末の中で展開します。</p>
+    <label class="filebtn primary">受け渡しZIPを選ぶ<input type="file" id="inZip" accept=".zip,application/zip"></label>
+    <div id="zipStatus" class="status"></div>
+  </section>
+  <section class="card">
+    <h2>保存済みプロジェクトJSONを適用する</h2>
+    <p class="muted">以前に書き出したプロジェクトJSON（正本）から再開します。受け渡しZIPを開いた状態でのみセグメントにリンクできます。JSONだけを開いた場合は、セグメント未リンクの状態になります。</p>
+    <label class="filebtn">プロジェクトJSONを選ぶ<input type="file" id="inJson" accept=".json,application/json"></label>
+    <div id="jsonStatus" class="status"></div>
+  </section>
+  <section class="card" id="draftCard" hidden>
+    <h2>下書き（自動保存）から再開する</h2>
+    <p class="muted">自動保存は下書きです。再開後、受け渡しZIPを読み込むとセグメントにリンクします。</p>
+    <div id="draftList"></div>
+  </section>
+  <section class="card" id="reportCard" hidden>
+    <h2>検証レポート</h2>
+    <div id="report"></div>
+    <button id="btnStart" class="primary" hidden>編集を始める</button>
+  </section>
+</main>
+
+<!-- 2. 編集画面 -->
+<main id="screen-edit" class="screen" hidden>
+  <div id="unlinkedBanner" class="banner bad" hidden>セグメント未リンクの状態です。「1 プロジェクト」で受け渡しZIPを読み込んでください。</div>
+  <div class="editgrid">
+    <section class="previewwrap">
+      <div class="preview" id="preview">
+        <video id="vA" playsinline muted preload="auto"></video>
+        <video id="vB" playsinline muted preload="auto"></video>
+        <img id="dragThumb" alt="" hidden>
+        <div id="telopOverlay" class="telop" hidden></div>
+        <div id="summaryOverlay" class="summaryov" hidden></div>
+        <div id="centerMark" class="centermark" hidden></div>
+        <div id="previewMsg" class="previewmsg"></div>
+      </div>
+      <div class="ctrl">
+        <button id="btnPlay">▶ 再生</button>
+        <label class="chk"><input type="checkbox" id="chkSound"> 音を出す</label>
+        <span id="playPos" class="muted"></span>
+      </div>
+    </section>
+    <section class="timelinewrap">
+      <div class="tlinfo"><span id="tlTotal"></span><span class="muted">長押しで並べ替え／端をドラッグでトリム</span></div>
+      <div id="timeline" class="timeline"></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+    </section>
+    <section class="side">
+      <div class="toolbar">
+        <button id="btnUndo" title="元に戻す">↶ 元に戻す</button>
+        <button id="btnRedo" title="やり直す">↷ やり直す</button>
+        <button id="btnSaveJson">プロジェクトJSONを書き出す</button>
+      </div>
+      <div id="detail" class="detail"></div>
+    </section>
+  </div>
+</main>
+
+<!-- 3. 検品・書き出し画面 -->
+<main id="screen-qc" class="screen" hidden>
+  <section class="card">
+    <h2>書き出し</h2>
+    <p class="muted">書き出しプロファイル：1080x1920、30fps、H.264 High@4.2、AAC-LC 48kHz 192kbps、MP4、-16 LUFS（固定）</p>
+    <div id="blockers" class="blockers"></div>
+    <button id="btnExport" class="primary">書き出す</button>
+    <button id="btnCancel" hidden>キャンセル（途中のファイルは破棄します）</button>
+    <div id="progress" class="progress" hidden><div class="bar"><div id="progBar"></div></div><div id="progText" class="muted"></div></div>
+    <div id="exportResult" class="status"></div>
+    <div id="outWrap" hidden>
+      <video id="outVideo" playsinline controls></video>
+      <div class="row"><button id="btnShareOut">書き出しファイルを保存・共有</button><button id="btnSaveLog">書き出しログを保存</button></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>自動検品リスト</h2>
+    <div id="qcStale" class="banner warn" hidden>書き出し後に編集されました。納品の前に書き出しをやり直してください。</div>
+    <div id="qcList"><p class="muted">書き出すと、検品リストがここに表示されます。</p></div>
+  </section>
+  <section class="card">
+    <h2>納品完了</h2>
+    <div id="deliverState" class="muted"></div>
+    <button id="btnDeliver" class="primary" disabled>納品完了にする</button>
+  </section>
+  <section class="card">
+    <h2>確認済み記録（qcAcknowledgements）</h2>
+    <div id="ackList" class="muted"></div>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog"><div id="dlgBody"></div><menu id="dlgBtns"></menu></form></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
