@@ -437,7 +437,7 @@ function bindBand(el, id) {
   const grab = (target, mode) => target.addEventListener("pointerdown", (e) => {
     e.preventDefault(); e.stopPropagation();
     target.setPointerCapture(e.pointerId);
-    // 未決定（帯のドラッグ中にプレビューを再生し続けるか）：本人の回答待ち。暫定で、カットのトリムと同じく再生を止める
+    // Q27の回答：帯のドラッグ中は再生を止める（第4.3章）
     pausePreview();
     const b = bandOf(id), x0 = e.clientX, v0 = mode === "end" ? b.endFrame : b.startFrame;
     let moved = false;
