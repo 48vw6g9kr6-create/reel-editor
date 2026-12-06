@@ -30,7 +30,7 @@ button.danger { background: #3a1513; border-color: var(--bad); color: #ffb4ae; }
 .preview video, .preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .preview video { visibility: hidden; }
 .preview video.on { visibility: visible; }
-.telop { position: absolute; left: 5.9%; right: 5.9%; bottom: 16.7%; color: #fff; font-family: "IPAMincho", serif; font-size: 3.75cqw; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; white-space: pre-wrap; container-type: normal; pointer-events: none; }
+.telop { position: absolute; left: 5.9%; bottom: 16.7%; color: #fff; font-family: "IPAMincho", serif; font-size: 3.75cqw; line-height: 1.33; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; white-space: pre; container-type: normal; pointer-events: none; }
 .preview { container-type: inline-size; }
 .telop { font-size: 6.6cqw; }
 .summaryov { position: absolute; left: 12%; right: 7%; top: 31%; color: #000; font-family: "IPAMincho", serif; font-size: 5.9cqw; line-height: 1.88; white-space: pre; pointer-events: none; }

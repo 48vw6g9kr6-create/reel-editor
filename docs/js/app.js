@@ -470,7 +470,7 @@ function renderDetail() {
     <div class="row">in ${c.trimInFrame}f（${QC.fmtMs(c.trimInFrame)}ms）<button data-t="in,-1">−1f</button><button data-t="in,1">＋1f</button></div>
     <div class="row">out ${c.trimOutFrame}f（${QC.fmtMs(c.trimOutFrame)}ms）<button data-t="out,-1">−1f</button><button data-t="out,1">＋1f</button></div>
     <div class="row"><b>テロップ</b>${c.telop ? `<span class="muted">${QC.charCount(c.telop.text)}文字／${(fr / 30).toFixed(2)}秒＝${rate.toFixed(1)}文字/秒</span>${rate > 14 ? `<span class="note">14文字/秒を超えています</span>` : ""}` : ""}</div>
-    ${c.telop ? `<textarea id="telopText" rows="2">${esc(c.telop.text)}</textarea>` : `<div class="muted">テロップなし（追加はClaude側の再出力で行います）</div>`}
+    ${c.telop ? `<textarea id="telopText" rows="2">${esc(c.telop.text)}</textarea><div id="telopFit"></div>` : `<div class="muted">テロップなし（追加はClaude側の再出力で行います）</div>`}
     ${c.needsRerender ? `<div class="note">${renderNote(c.id)}</div>` : ""}
     <div class="row"><b>ズーム</b><label class="chk"><input type="checkbox" id="zEn" ${c.zoom.enabled ? "checked" : ""}> 有効</label></div>
     <div class="row">ズーム量 <b id="zRateV">${(c.zoom.ratePerSec * 100).toFixed(2)}%/秒</b> <span class="muted">総倍率 ${scale.toFixed(4)}（上限 ${QC.ZOOM_MAX}）</span></div>
@@ -485,7 +485,9 @@ function renderDetail() {
   });
   const ta = $("telopText");
   if (ta) {
+    showTelopFit(ta.value);
     ta.oninput = async () => {
+      showTelopFit(ta.value);
       pausePreview();
       showTelopOverlay(ta.value);
       if (editingId !== c.id) { editingId = c.id; await preparePreview(); showTelopOverlay(ta.value); }
@@ -502,6 +504,24 @@ function renderDetail() {
   };
   $("btnDelete").onclick = () => deleteCut(c.id);
 }
+
+// Q16の回答：テロップは本人が入れた改行だけで改行する。画面の右端からはみ出る行があれば、編集画面で注意を出す
+let measureCtx = null;
+export function telopOverflow(text) {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  measureCtx.font = `${QC.TELOP_FONT_PX}px "IPAMincho"`;
+  return text.split(/\r?\n/).map((l, i) => ({ line: i + 1, width: measureCtx.measureText(l).width, chars: Array.from(l).length }))
+    .filter(x => x.width > QC.TELOP_MAX_W);
+}
+function showTelopFit(text) {
+  const el = $("telopFit"); if (!el) return;
+  const over = telopOverflow(text);
+  el.className = over.length ? "note" : "muted";
+  el.textContent = over.length
+    ? `画面の右端からはみ出します：${over.map(x => `${x.line}行目（${x.chars}文字、幅 ${Math.round(x.width)}／${QC.TELOP_MAX_W}px）`).join("、")}。自動では改行しないため、改行を入れてください`
+    : "改行は入力したとおりに焼き込みます（自動では改行しません）";
+}
+document.fonts?.load(`${QC.TELOP_FONT_PX}px "IPAMincho"`).then(() => { if ($("telopText")) showTelopFit($("telopText").value); }).catch(() => {});
 
 export function setTelop(c, text) {
   if (!c.telop || c.telop.text === text) return;

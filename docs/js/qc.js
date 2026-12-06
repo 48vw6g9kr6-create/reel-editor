@@ -15,18 +15,23 @@ export const SIZE_MIN_RATIO = 0.5;                                  // Q5：使�
 export const STILL_DIFF_MAX = 1.0, STILL_MIN_SEC = 2.5;              // Q6：始点・中央・終点の差分平均がすべて1.0未満、かつ表示2.5秒超
 export const TELOP_SEC_MIN = 1.4, TELOP_SEC_MAX = 2.2;               // Q7：テロップ1件＝1文
 export const ZOOM_RATE_MIN = 0.01, ZOOM_RATE_MAX = 0.03;             // Q9：毎秒1〜3%
+export const ZOOM_SHIFT_WARN = 0.1;                                  // Q17：中心のずれ量（X・Yの大きい方）が0.1以上で警告
+// テロップの焼き込み（Q1・Q16）：IPA明朝72px、左端64、黒縁5。自動改行はしない。右端（1080）を越える行は「はみ出し」
+export const TELOP_FONT_PX = 72, TELOP_X = 64, TELOP_BORDER = 5;
+export const TELOP_MAX_W = 1080 - TELOP_X - TELOP_BORDER;
 /** ズーム中心の実効値（第4章 操作5、Q9）：表示範囲が画面外に出ないようにクランプされた後の中心 */
 export function zoomCenterShift(zoom, scale) {
   const h = 1 / (2 * scale), cl = (v) => Math.min(1 - h, Math.max(h, v));
   const ex = cl(zoom.centerX), ey = cl(zoom.centerY);
-  return { ex, ey, shifted: Math.abs(ex - zoom.centerX) > 1e-9 || Math.abs(ey - zoom.centerY) > 1e-9 };
+  const shift = Math.max(Math.abs(ex - zoom.centerX), Math.abs(ey - zoom.centerY));
+  return { ex, ey, shift, shifted: shift >= ZOOM_SHIFT_WARN - 1e-9 };
 }
 /** 縮小輝度画像2枚の差分平均（0〜255） */
 export function meanAbsDiff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
 /** 静止カット判定の対象（Q6）：ズームが動いているカットは「動きあり」として対象外。まとめ画面は対象外 */
 export const stillTarget = (c) => displayFrames(c) / 30 > STILL_MIN_SEC && !(c.zoom.enabled && c.zoom.ratePerSec > 0);
 export const fmtMs = (f) => Math.round(f * 1000 / 30);
-export const charCount = (s) => Array.from(s).length; // コードポイント単位（サロゲートペアは1文字）
+export const charCount = (s) => Array.from(s.replace(/\r?\n/g, "")).length; // コードポイント単位（サロゲートペアは1文字）。改行（Q16）は数えない
 export const displayFrames = (c) => c.trimOutFrame - c.trimInFrame;
 export const telopRate = (c) => c.telop ? charCount(c.telop.text) / (displayFrames(c) / 30) : 0;
 export const totalScale = (rate, frames) => 1 + rate * frames / 30;
@@ -183,7 +188,7 @@ export function buildQc(state, ex) {
     const why = [];
     if (s > ZOOM_MAX + 1e-9) why.push(`総倍率が上限 ${ZOOM_MAX} を超えています`);
     if (c.zoom.ratePerSec < ZOOM_RATE_MIN - 1e-9 || c.zoom.ratePerSec > ZOOM_RATE_MAX + 1e-9) why.push(`ズーム量が目安（毎秒${ZOOM_RATE_MIN * 100}〜${ZOOM_RATE_MAX * 100}%）の外です`);
-    if (sh.shifted) why.push(`中心が端に寄っているため、表示範囲が画面外に出ないよう実際の中心が (${sh.ex.toFixed(3)}, ${sh.ey.toFixed(3)}) にずれます（フレームアウト）`);
+    if (sh.shifted) why.push(`中心が端に寄っているため、表示範囲が画面外に出ないよう実際の中心が (${sh.ex.toFixed(3)}, ${sh.ey.toFixed(3)}) にずれます（ずれ量 ${sh.shift.toFixed(3)}、基準：${ZOOM_SHIFT_WARN}以上で警告。フレームアウト）`);
     add({ id: "zoom-range", checkId: `zoom-range-${c.id}`, cutId: c.id, status: why.length ? "warn" : "pass",
       detail: `${c.id}：ズーム ${(c.zoom.ratePerSec * 100).toFixed(1)}%/秒、総倍率 ${s.toFixed(4)}（上限 ${ZOOM_MAX}）、指定の中心 (${c.zoom.centerX.toFixed(2)}, ${c.zoom.centerY.toFixed(2)})${why.length ? "。" + why.join("、") : ""}` });
   }

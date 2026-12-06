@@ -598,6 +598,44 @@ await T("追加-再開", async () => {
   rec("追加-再開", ok ? "確認済み" : "不合格", `保存したJSON：c05.needsRerender=${saved.cuts.find(c => c.id === "c05").needsRerender}、summaryScreen.needsRerender=${saved.summaryScreen.needsRerender}。ZIP＋JSONで再開→再レンダリング：c05 ${renders.c05?.status}（${renders.c05?.ms}ms）、まとめ画面 ${renders.summary?.status}（${renders.summary?.ms}ms）、照合1〜3一致。書き出し=${ex.result ?? "ブロック"}。検証レポート「${report.split("\n").find(l => l.includes("再レンダリング")) ?? ""}」`, { renders });
 });
 
+await T("追加-改行", async () => {
+  // Q16：本人が入れた改行だけで改行し、はみ出る行は編集画面で注意を出す
+  const { ctx, pg, errors } = await fresh();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  await pg.click('.clip[data-id="c03"]');
+  await pg.fill("#telopText", "オリーブオイルでじっくり炒める");
+  await pg.waitForTimeout(300);
+  const longNote = await pg.innerText("#telopFit");
+  await pg.fill("#telopText", "オリーブオイルで\nじっくり炒める");
+  await pg.waitForTimeout(300);
+  const twoNote = await pg.innerText("#telopFit");
+  await pg.click("#detail h3");
+  const rate = await pg.innerText("#detail");
+  await waitRenders(pg);
+  const ex = await exportNow(pg);
+  let png = null;
+  if (!ex.blocked) {
+    const outPath = `${OUT}/Q16_output.mp4`;
+    const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnShareOut")]); await dl.saveAs(outPath);
+    const start = await app(pg, () => { let a = 0; for (const c of window.__app.project.cuts) { if (c.id === "c03") return a; a += c.trimOutFrame - c.trimInFrame; } });
+    png = `${OUT}/Q16_c03_two_lines.png`; savePng(outPath, start + 40, png);
+  }
+  const ok = /はみ出します：1行目（15文字/.test(longNote) && /入力したとおり/.test(twoNote) && /15文字／/.test(rate) && !ex.blocked && errors.length === 0;
+  rec("追加-改行", ok ? "確認済み" : "不合格", `1行15文字：「${longNote}」。改行入り（8文字＋7文字）：「${twoNote}」。文字数は改行を除いて数える（${rate.match(/\d+文字／[\d.]+秒＝[\d.]+文字\/秒/)?.[0]}）。再レンダリング後の書き出し=${ex.blocked ? "ブロック" : "実行"}（画像 Q16_c03_two_lines.png）（Q16）`, {});
+  await ctx.close();
+});
+await T("追加-ズーム中心", async () => {
+  // Q17：中心のずれ量が0.1以上のときだけ警告
+  const { ctx, pg } = await fresh();
+  const out = await pg.evaluate(async () => {
+    const QC = await import("./js/qc.js");
+    return [0.5, 0.42, 0.40, 0.372, 0.36, 0.3, 0.0].map(cx => ({ cx, ...QC.zoomCenterShift({ centerX: cx, centerY: 0.5 }, 1.06) }));
+  });
+  const ok = out.filter(x => x.shifted).map(x => x.cx).join(",") === "0.36,0.3,0";
+  rec("追加-ズーム中心", ok ? "確認済み" : "不合格", `総倍率1.06でのずれ量と警告：${out.map(x => `中心X ${x.cx}→ずれ ${x.shift.toFixed(3)}${x.shifted ? "（警告）" : ""}`).join("、")}（Q17：0.1以上で警告）`, out);
+  await ctx.close();
+});
+
 for (const id of ["T-06", "T-22", "T-24", "T-25"]) {
   if (ONLY && !ONLY.includes(id)) continue;
   rec(id, "未実施（iPhone実機・実素材が必要）", {

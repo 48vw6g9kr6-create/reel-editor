@@ -1,28 +1,28 @@
-書き出し開始 2026-12-06T00:08:14.877Z
+書き出し開始 2026-12-06T00:25:37.646Z
 プロジェクト fixture_dummy_2026-12-06
 音声ビットレートの指定：192kbps（-b:a 192k）
 audio.gainDb：セグメントへ適用済みの値の記録として扱い、アプリでは適用しません（Q11の回答）。値：c01=0 c02=0 c03=0 c04=0 c05=0 c06=0 c07=0 c08=0 c09=0 c10=0 c11=0 c12=0 c13=0
-[2026-12-06T00:08:14.877Z] ffmpeg.wasm を準備しています（初回は約31MBを取得します）
-[2026-12-06T00:08:15.093Z] ffmpeg.wasm の準備ができました
-[2026-12-06T00:08:15.093Z] セグメントを準備中：segments/c01_final.mp4
-[2026-12-06T00:08:15.105Z] セグメントを準備中：segments/c02_final.mp4
-[2026-12-06T00:08:15.113Z] セグメントを準備中：segments/c03_final.mp4
-[2026-12-06T00:08:15.121Z] セグメントを準備中：segments/c04_final.mp4
-[2026-12-06T00:08:15.131Z] セグメントを準備中：segments/c05_final.mp4
-[2026-12-06T00:08:15.140Z] セグメントを準備中：segments/c06_final.mp4
-[2026-12-06T00:08:15.148Z] セグメントを準備中：segments/c07_final.mp4
-[2026-12-06T00:08:15.160Z] セグメントを準備中：segments/c08_final.mp4
-[2026-12-06T00:08:15.166Z] セグメントを準備中：segments/c09_final.mp4
-[2026-12-06T00:08:15.174Z] セグメントを準備中：segments/c10_final.mp4
-[2026-12-06T00:08:15.181Z] セグメントを準備中：segments/c11_final.mp4
-[2026-12-06T00:08:15.188Z] セグメントを準備中：segments/c12_final.mp4
-[2026-12-06T00:08:15.196Z] セグメントを準備中：segments/c13_final.mp4
-[2026-12-06T00:08:15.206Z] セグメントを準備中：segments/summary_final.mp4
+[2026-12-06T00:25:37.647Z] ffmpeg.wasm を準備しています（初回は約31MBを取得します）
+[2026-12-06T00:25:37.799Z] ffmpeg.wasm の準備ができました
+[2026-12-06T00:25:37.800Z] セグメントを準備中：segments/c01_final.mp4
+[2026-12-06T00:25:37.807Z] セグメントを準備中：segments/c02_final.mp4
+[2026-12-06T00:25:37.813Z] セグメントを準備中：segments/c03_final.mp4
+[2026-12-06T00:25:37.820Z] セグメントを準備中：segments/c04_final.mp4
+[2026-12-06T00:25:37.826Z] セグメントを準備中：segments/c05_final.mp4
+[2026-12-06T00:25:37.831Z] セグメントを準備中：segments/c06_final.mp4
+[2026-12-06T00:25:37.837Z] セグメントを準備中：segments/c07_final.mp4
+[2026-12-06T00:25:37.844Z] セグメントを準備中：segments/c08_final.mp4
+[2026-12-06T00:25:37.849Z] セグメントを準備中：segments/c09_final.mp4
+[2026-12-06T00:25:37.853Z] セグメントを準備中：segments/c10_final.mp4
+[2026-12-06T00:25:37.860Z] セグメントを準備中：segments/c11_final.mp4
+[2026-12-06T00:25:37.865Z] セグメントを準備中：segments/c12_final.mp4
+[2026-12-06T00:25:37.872Z] セグメントを準備中：segments/c13_final.mp4
+[2026-12-06T00:25:37.879Z] セグメントを準備中：segments/summary_final.mp4
 境界フェード：無効（既定）
-[2026-12-06T00:08:15.209Z] 音量の測定（loudnorm 1パス目）
-[2026-12-06T00:08:17.081Z] 連結と音声の書き出し（loudnorm 2パス目、音声の再エンコード1回）
-[2026-12-06T00:08:19.265Z] 書き出しファイルを検査しています
-書き出し完了 17835ms／22,366,581バイト（連結に使ったセグメント合計 22,389,780バイト）
+[2026-12-06T00:25:37.881Z] 音量の測定（loudnorm 1パス目）
+[2026-12-06T00:25:39.742Z] 連結と音声の書き出し（loudnorm 2パス目、音声の再エンコード1回）
+[2026-12-06T00:25:41.818Z] 書き出しファイルを検査しています
+書き出し完了 17990ms／22,366,581バイト（連結に使ったセグメント合計 22,389,780バイト）
 音声の実測平均ビットレート：192.1kbps（表示のみ。合否には使いません）
 loudnorm：1パス目 -18.99 LUFS → 2パス目 linear
 デコード後の音声実長 30208.0ms
@@ -293,8 +293,8 @@ Output #0, null, to 'pipe:':
     Metadata:
       encoder         : Lavc59.37.100 pcm_s16le
 size=N/A time=00:00:00.00 bitrate=N/A speed=   0x    
-size=N/A time=00:00:10.90 bitrate=N/A speed=21.6x    
-size=N/A time=00:00:22.80 bitrate=N/A speed=22.6x    
+size=N/A time=00:00:10.60 bitrate=N/A speed=  21x    
+size=N/A time=00:00:22.50 bitrate=N/A speed=22.3x    
 size=N/A time=00:00:30.20 bitrate=N/A speed=23.3x    
 video:0kB audio:22650kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
 [Parsed_loudnorm_57 @ 0x1ad6ac0] 
@@ -592,15 +592,15 @@ frame=  204 fps=0.0 q=-1.0 size=    5376kB time=00:00:06.70 bitrate=6573.2kbits/
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x1a7a6c0] Auto-inserting h264_mp4toannexb bitstream filter
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
-frame=  487 fps=482 q=-1.0 size=   12800kB time=00:00:16.14 bitrate=6493.0kbits/s speed=  16x    
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x1a7a6c0] Auto-inserting h264_mp4toannexb bitstream filter
+frame=  544 fps=544 q=-1.0 size=   14336kB time=00:00:18.03 bitrate=6512.4kbits/s speed=  18x    
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x1a7a6c0] Auto-inserting h264_mp4toannexb bitstream filter
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x110cff0] Auto-inserting h264_mp4toannexb bitstream filter
-frame=  777 fps=514 q=-1.0 size=   20480kB time=00:00:25.80 bitrate=6502.8kbits/s speed=17.1x    
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
+frame=  857 fps=571 q=-1.0 size=   21504kB time=00:00:28.50 bitrate=6180.8kbits/s speed=  19x    
 [mp4 @ 0x1ef4900] Starting second pass: moving the moov atom to the beginning of the file
-frame=  906 fps=539 q=-1.0 Lsize=   21842kB time=00:00:30.20 bitrate=5923.4kbits/s speed=  18x    
+frame=  906 fps=578 q=-1.0 Lsize=   21842kB time=00:00:30.20 bitrate=5923.4kbits/s speed=19.3x    
 video:21100kB audio:709kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.155168%
 [Parsed_loudnorm_57 @ 0x153e380] 
 {
@@ -658,7 +658,7 @@ Output #0, s16le, to 'pcm.raw':
       handler_name    : SoundHandler
       vendor_id       : [0][0][0][0]
       encoder         : Lavc59.37.100 pcm_s16le
-size=    2832kB time=00:00:30.20 bitrate= 768.0kbits/s speed= 492x    
+size=    2832kB time=00:00:30.20 bitrate= 768.0kbits/s speed= 574x    
 video:0kB audio:2832kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.000000%
 Aborted()
 $ ffmpeg -i out.mp4 -map 0:a -af silencedetect=noise=-40dB:d=0.5,loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null -
@@ -702,10 +702,9 @@ Output #0, null, to 'pipe:':
       handler_name    : SoundHandler
       vendor_id       : [0][0][0][0]
       encoder         : Lavc59.37.100 pcm_s16le
-size=N/A time=00:00:03.60 bitrate=N/A speed=18.5x    
-size=N/A time=00:00:15.50 bitrate=N/A speed=22.3x    
-size=N/A time=00:00:30.20 bitrate=N/A speed=24.8x    
-size=N/A time=00:00:30.20 bitrate=N/A speed=24.8x    
+size=N/A time=00:00:06.50 bitrate=N/A speed=20.6x    
+size=N/A time=00:00:19.20 bitrate=N/A speed=23.5x    
+size=N/A time=00:00:30.20 bitrate=N/A speed=  25x    
 video:0kB audio:22656kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
 [Parsed_loudnorm_1 @ 0xe1f680] 
 {
@@ -766,6 +765,7 @@ Output #0, null, to 'pipe:':
       encoder         : Lavc59.37.100 wrapped_avframe
 [Parsed_metadata_2 @ 0xfbf450] frame:1    pts:512     pts_time:0.0333333
 [Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=100.127
+frame=    2 fps=0.0 q=-0.0 size=N/A time=00:00:00.06 bitrate=N/A speed=0.704x    
 [Parsed_metadata_2 @ 0xfbf450] frame:2    pts:1024    pts_time:0.0666667
 [Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=100.349
 [Parsed_metadata_2 @ 0xfbf450] frame:3    pts:1536    pts_time:0.1
@@ -782,7 +782,6 @@ Output #0, null, to 'pipe:':
 [Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.793
 [Parsed_metadata_2 @ 0xfbf450] frame:9    pts:4608    pts_time:0.3
 [Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.879
-frame=   10 fps=0.0 q=-0.0 size=N/A time=00:00:00.33 bitrate=N/A speed=0.694x    
 [Parsed_metadata_2 @ 0xfbf450] frame:10   pts:5120    pts_time:0.333333
 [Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.848
 [Parsed_metadata_2 @ 0xfbf450] frame:11   pts:5632    pts_time:0.366667
@@ -793,7 +792,7 @@ frame=   10 fps=0.0 q=-0.0 size=N/A time=00:00:00.33 bitrate=N/A speed=0.694x
 [Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.889
 [Parsed_metadata_2 @ 0xfbf450] frame:14   pts:7168    pts_time:0.466667
 [Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.86
-frame=   15 fps=0.0 q=-0.0 Lsize=N/A time=00:00:00.50 bitrate=N/A speed=0.744x    
+frame=   15 fps=0.0 q=-0.0 Lsize=N/A time=00:00:00.50 bitrate=N/A speed=0.962x    
 video:5kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
 Aborted()
 $ ffmpeg -i out.mp4 -map 0:v -vf select='eq(n,735)+eq(n,775)+eq(n,815)',setpts=N/30/TB,scale=54:96,format=gray -r 30 -frames:v 3 -f rawvideo grab.raw
@@ -827,7 +826,7 @@ Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out.mp4':
 Stream mapping:
   Stream #0:0 -> #0:0 (h264 (native) -> rawvideo (native))
 frame=    0 fps=0.0 q=0.0 size=       0kB time=-577014:32:22.77 bitrate=  -0.0kbits/s speed=N/A    
-    Last message repeated 1 times    Last message repeated 2 times    Last message repeated 3 times    Last message repeated 4 times    Last message repeated 5 times    Last message repeated 6 times    Last message repeated 7 times    Last message repeated 8 times    Last message repeated 9 times    Last message repeated 10 times    Last message repeated 11 times    Last message repeated 12 times    Last message repeated 13 times    Last message repeated 14 times    Last message repeated 15 times    Last message repeated 16 times    Last message repeated 17 times    Last message repeated 18 times    Last message repeated 19 times    Last message repeated 19 times
+    Last message repeated 1 times    Last message repeated 2 times    Last message repeated 3 times    Last message repeated 4 times    Last message repeated 5 times    Last message repeated 6 times    Last message repeated 7 times    Last message repeated 8 times    Last message repeated 9 times    Last message repeated 10 times    Last message repeated 11 times    Last message repeated 12 times    Last message repeated 13 times    Last message repeated 14 times    Last message repeated 15 times    Last message repeated 16 times    Last message repeated 17 times    Last message repeated 18 times    Last message repeated 19 times    Last message repeated 20 times    Last message repeated 21 times    Last message repeated 21 times
 Output #0, rawvideo, to 'grab.raw':
   Metadata:
     major_brand     : isom
@@ -839,8 +838,8 @@ Output #0, rawvideo, to 'grab.raw':
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
       encoder         : Lavc59.37.100 rawvideo
-frame=    1 fps=0.1 q=-0.0 size=       5kB time=00:00:00.03 bitrate=1244.2kbits/s speed=0.00315x    
-frame=    2 fps=0.2 q=-0.0 size=      10kB time=00:00:00.06 bitrate=1244.2kbits/s speed=0.00602x    
-frame=    3 fps=0.3 q=-0.0 Lsize=      15kB time=00:00:00.10 bitrate=1244.2kbits/s speed=0.00884x    
+frame=    1 fps=0.1 q=-0.0 size=       5kB time=00:00:00.03 bitrate=1244.2kbits/s speed=0.00297x    
+frame=    2 fps=0.2 q=-0.0 size=      10kB time=00:00:00.06 bitrate=1244.2kbits/s speed=0.00569x    
+frame=    3 fps=0.3 q=-0.0 Lsize=      15kB time=00:00:00.10 bitrate=1244.2kbits/s speed=0.00842x    
 video:15kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.000000%
 Aborted()
