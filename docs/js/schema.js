@@ -86,8 +86,9 @@ export function loadProjectJson(text) {
   if (!Number.isInteger(v)) return { ok: false, errors: [{ kind: "missing", path: "schemaVersion", msg: "schemaVersion（整数）がありません" }], conversions: [] };
   if (v > CURRENT_SCHEMA) return { ok: false, version: v, rejected: true, conversions: [],
     errors: [{ kind: "version", path: "schemaVersion", msg: `schemaVersion ${v} は、このアプリ（schemaVersion ${CURRENT_SCHEMA} まで対応）より新しい版です。読み込みを中止しました。アプリを新しい版に更新するまで開けません。` }] };
-  if (v === 1) return { ok: false, version: 1, pendingSpec: true, conversions: [],
-    errors: [{ kind: "pending", path: "schemaVersion", msg: "schemaVersion 1（v1形式）の変換は、仕様確認待ちのため未実装です。v1形式には、v2形式で必須の項目（summaryScreen.segmentBase、assets の durationFrames と silenceRangesFrames、cuts の sourceInFrame と sourceOutFrame、summaryScreen.durationFrames、project.audioJoin）の変換規定がありません。" }] };
+  // Q10の回答：v1形式は読み込みを拒否する（v2で必須の項目を推測で補わない）
+  if (v === 1) return { ok: false, version: 1, rejected: true, conversions: [],
+    errors: [{ kind: "version", path: "schemaVersion", msg: "schemaVersion 1（v1形式）は読み込めません。v1形式には、現行形式で必須の項目（まとめ画面の segmentBase、尺、無音区間、元素材のIN/OUT、audioJoin など）がなく、推測で補うことはしません。受け渡しZIPを現行形式で作り直してください。" }] };
   if (v < 2) return { ok: false, version: v, errors: [{ kind: "version", path: "schemaVersion", msg: `schemaVersion ${v} は対応範囲外です（対応：2〜${CURRENT_SCHEMA}）` }], conversions: [] };
   const errors = [];
   walk(j, tpl(v), "", errors);

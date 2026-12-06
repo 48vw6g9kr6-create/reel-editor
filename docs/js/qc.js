@@ -9,6 +9,22 @@ export const LABEL = {
   "zoom-range": "ズーム量と中心", "speed-range": "速度変更の範囲", "color-grade": "色味設定", "total-duration": "総尺とカット数",
 };
 export const ZOOM_MAX = 1.06;
+// 判定基準（v1.2確認事項 Q4〜Q9の回答。仕様追記案 第7章）
+export const BLACK_HEAD_FRAMES = 15, BLACK_YAVG_MAX = 24;          // Q4：先頭15フレームのいずれかの平均輝度が24以下
+export const SIZE_MIN_RATIO = 0.5;                                  // Q5：使ったセグメント合計の50%未満は異常
+export const STILL_DIFF_MAX = 1.0, STILL_MIN_SEC = 2.5;              // Q6：始点・中央・終点の差分平均がすべて1.0未満、かつ表示2.5秒超
+export const TELOP_SEC_MIN = 1.4, TELOP_SEC_MAX = 2.2;               // Q7：テロップ1件＝1文
+export const ZOOM_RATE_MIN = 0.01, ZOOM_RATE_MAX = 0.03;             // Q9：毎秒1〜3%
+/** ズーム中心の実効値（第4章 操作5、Q9）：表示範囲が画面外に出ないようにクランプされた後の中心 */
+export function zoomCenterShift(zoom, scale) {
+  const h = 1 / (2 * scale), cl = (v) => Math.min(1 - h, Math.max(h, v));
+  const ex = cl(zoom.centerX), ey = cl(zoom.centerY);
+  return { ex, ey, shifted: Math.abs(ex - zoom.centerX) > 1e-9 || Math.abs(ey - zoom.centerY) > 1e-9 };
+}
+/** 縮小輝度画像2枚の差分平均（0〜255） */
+export function meanAbsDiff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
+/** 静止カット判定の対象（Q6）：ズームが動いているカットは「動きあり」として対象外。まとめ画面は対象外 */
+export const stillTarget = (c) => displayFrames(c) / 30 > STILL_MIN_SEC && !(c.zoom.enabled && c.zoom.ratePerSec > 0);
 export const fmtMs = (f) => Math.round(f * 1000 / 30);
 export const charCount = (s) => Array.from(s).length; // コードポイント単位（サロゲートペアは1文字）
 export const displayFrames = (c) => c.trimOutFrame - c.trimInFrame;
@@ -47,11 +63,9 @@ export function exportBlockers(state) {
     if (!link || link.missing) r.push(`セグメント欠落・未リンク：${it.label}（${link?.missingWhat ?? "未リンク"}）`);
     else if (link.paramReasons?.length) r.push(`セグメントのパラメータ不一致：${it.label}（${link.paramReasons.join("／")}）`);
   }
-  for (const c of state.project.cuts) {
-    if (c.needsRerender) r.push(`再レンダリングが必要です：${c.id}（テロップ・ズームの焼き込みは仕様確認待ちのため未実装）`);
-    if (c.audio.gainDb !== 0) r.push(`audio.gainDb=${c.audio.gainDb}：${c.id}（gainDb の適用方法は仕様確認待ちのため未実装）`);
-  }
-  if (state.project.summaryScreen.needsRerender) r.push("再レンダリングが必要です：まとめ画面（文面の焼き込みは仕様確認待ちのため未実装）");
+  // 再レンダリング結果の照合1〜3で不一致になったもの（第6.1章 変更13）
+  for (const [id, rr] of Object.entries(state.renders || {})) if (rr.reasons?.length && rr.key === state.renderKey?.(id))
+    r.push(`アプリ内の再エンコード結果が固定表と一致しません：${id}（${rr.reasons.join("／")}）`);
   return r;
 }
 export function allItems(state) {
@@ -67,8 +81,15 @@ export function buildQc(state, ex) {
   const v = ex.info.tracks.find(t => t.type === "video"), a = ex.info.tracks.find(t => t.type === "audio");
 
   // ---- ハード失敗（第7.2章）----
-  add({ id: "head-black-frame", checkId: "head-black-frame", hard: true, status: "pending",
-    detail: "判定に使う「数フレーム」の枚数と、黒とみなす平均輝度のしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）" });
+  {
+    const y = ex.headYavg || [];
+    const bad = y.map((v, i) => [i, v]).filter(([, v]) => v <= BLACK_YAVG_MAX);
+    const st = y.length < BLACK_HEAD_FRAMES ? "fail" : bad.length ? "fail" : "pass";
+    add({ id: "head-black-frame", checkId: "head-black-frame", hard: true, status: st, jumpFrame: bad.length ? bad[0][0] : undefined,
+      detail: y.length < BLACK_HEAD_FRAMES ? `先頭${BLACK_HEAD_FRAMES}フレームの輝度を${y.length}フレーム分しか測れませんでした` :
+        `先頭${BLACK_HEAD_FRAMES}フレームの平均輝度 最小 ${Math.min(...y).toFixed(1)}（基準：すべて${BLACK_YAVG_MAX}より大きいこと）` +
+        (bad.length ? `。黒とみなすフレーム：${bad.map(([i, v]) => `${i}（${v.toFixed(1)}）`).join("、")}` : "") });
+  }
   const prof = [];
   if (!v) prof.push("映像トラックがありません");
   else {
@@ -87,10 +108,12 @@ export function buildQc(state, ex) {
     detail: prof.length ? `プロファイルと一致しません：${prof.join("、")}` : `1080x1920、30fps CFR、H.264 High@4.2、AAC-LC 48kHz ステレオ、MP4（一致）` });
   const vMs = v ? v.durationMs : 0;
   const dErr = vMs - expectedMs;
-  add({ id: "duration-mismatch", checkId: "duration-mismatch", hard: true, status: Math.abs(dErr) > 500 ? "fail" : "pending",
+  const sizeMin = (ex.usedSegmentBytes || 0) * SIZE_MIN_RATIO;
+  const sizeBad = ex.bytes < sizeMin;
+  add({ id: "duration-mismatch", checkId: "duration-mismatch", hard: true, status: Math.abs(dErr) > 500 || sizeBad ? "fail" : "pass",
     detail: `総尺 ${(vMs / 1000).toFixed(3)}秒／想定 ${(expectedMs / 1000).toFixed(3)}秒（差 ${(dErr / 1000).toFixed(3)}秒、基準0.5秒以内）。` +
-      (Math.abs(dErr) > 500 ? "" : "尺は基準内です。ただし「ファイルサイズの異常な小ささ」の判定基準が仕様書で定義されていないため、この項目は未完了です（仕様確認待ち）") +
-      ` ファイルサイズ ${ex.bytes.toLocaleString()} バイト` });
+      `ファイルサイズ ${ex.bytes.toLocaleString()} バイト／連結に使ったセグメントの合計 ${(ex.usedSegmentBytes || 0).toLocaleString()} バイト（基準：合計の${SIZE_MIN_RATIO * 100}%以上）` +
+      (sizeBad ? "。ファイルサイズが異常に小さいです" : "") });
   const diff = ex.audioDecodedMs - vMs;
   add({ id: "av-sync-drift", checkId: "av-sync-drift", hard: true, status: Math.abs(diff) > 33 ? "fail" : "pass",
     detail: `デコード後の音声実長 ${ex.audioDecodedMs.toFixed(1)}ms − 映像尺 ${vMs.toFixed(1)}ms ＝ ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}ms（基準：33ms以内）` });
@@ -108,8 +131,22 @@ export function buildQc(state, ex) {
     detail: `照合1〜3で全セグメントが一致しました${ex.trimChecks?.length ? `（トリム再エンコード ${ex.trimChecks.length}本も一致）` : ""}` });
 
   // ---- 警告（第7.3章）----
-  add({ id: "still-cut", checkId: "still-cut", status: "pending",
-    detail: "「差分量」の計算方法と、固定画とみなすしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）" });
+  {
+    let acc = 0, nStill = 0, nTarget = 0;
+    for (const c of p.cuts) {
+      const d = displayFrames(c), f0 = acc, fm = acc + Math.floor(d / 2), f1 = acc + d - 1; acc += d;
+      if (!stillTarget(c)) continue;
+      nTarget++;
+      const g = ex.grabs, a = g?.get(f0), m = g?.get(fm), b = g?.get(f1);
+      if (!a || !m || !b) { add({ id: "still-cut", checkId: `still-cut-${c.id}`, cutId: c.id, status: "warn", jumpFrame: f0, detail: `${c.id}：判定用のフレームを取り出せませんでした（目視で確認してください）` }); nStill++; continue; }
+      const ds = [meanAbsDiff(a, m), meanAbsDiff(m, b), meanAbsDiff(a, b)];
+      const still = ds.every(x => x < STILL_DIFF_MAX);
+      if (still) nStill++;
+      add({ id: "still-cut", checkId: `still-cut-${c.id}`, cutId: c.id, status: still ? "warn" : "pass", jumpFrame: still ? f0 : undefined,
+        detail: `${c.id}：表示 ${(d / 30).toFixed(2)}秒、始点・中央・終点の差分平均 ${ds.map(x => x.toFixed(2)).join("／")}（基準：すべて${STILL_DIFF_MAX}未満かつ表示${STILL_MIN_SEC}秒超で警告）` });
+    }
+    if (!nTarget) add({ id: "still-cut", checkId: "still-cut", status: "pass", detail: `対象カットなし（表示${STILL_MIN_SEC}秒超で、ズームのないカットが対象。まとめ画面は対象外）` });
+  }
   const durS = vMs / 1000;
   let nSil = 0;
   for (const s of ex.silences) {
@@ -126,21 +163,31 @@ export function buildQc(state, ex) {
   for (const c of p.cuts) {
     if (!c.telop) continue;
     const n = charCount(c.telop.text), sec = displayFrames(c) / 30, rate = n / sec;
-    add({ id: "telop-rate", checkId: `telop-rate-${c.id}`, cutId: c.id, status: rate > 14 ? "warn" : "pass",
-      detail: `${c.id}：${n}文字 ÷ ${sec.toFixed(2)}秒 ＝ ${rate.toFixed(1)}文字/秒（基準：14文字/秒以下）` });
+    const why = [];
+    if (rate > 14) why.push("14文字/秒を超えています");
+    if (sec < TELOP_SEC_MIN - 1e-9 || sec > TELOP_SEC_MAX + 1e-9) why.push(`表示秒数が目安（${TELOP_SEC_MIN}〜${TELOP_SEC_MAX}秒）の外です`);
+    add({ id: "telop-rate", checkId: `telop-rate-${c.id}`, cutId: c.id, status: why.length ? "warn" : "pass",
+      detail: `${c.id}：${n}文字 ÷ ${sec.toFixed(2)}秒 ＝ ${rate.toFixed(1)}文字/秒（基準：14文字/秒以下、テロップ1件の表示 ${TELOP_SEC_MIN}〜${TELOP_SEC_MAX}秒）${why.length ? "。" + why.join("、") : ""}` });
   }
-  add({ id: "telop-rate", checkId: "telop-rate", status: "pending",
-    detail: "表示秒数の目安（1文1.4〜2.2秒）の判定は、「1文」の区切り方が仕様書で定義されていないため未実施です（仕様確認待ち）。文字数密度（14文字/秒）は上記のとおり判定済みです" });
-  add({ id: "telop-tag-match", checkId: "telop-tag-match", status: "pending",
-    detail: "テロップ文から食材名・動作語を取り出す方法と「明らかな不一致」の基準が仕様書で定義されていないため、未実施です（仕様確認待ち）" });
+  for (const c of p.cuts) {
+    if (!c.telop) continue;
+    if (!c.tags.length) { add({ id: "telop-tag-match", checkId: `telop-tag-match-${c.id}`, cutId: c.id, status: "pass", detail: `${c.id}：タグがないため判定の対象外です` }); continue; }
+    const hit = c.tags.filter(t => t && c.telop.text.includes(t));
+    add({ id: "telop-tag-match", checkId: `telop-tag-match-${c.id}`, cutId: c.id, status: hit.length ? "pass" : "warn",
+      detail: `${c.id}：テロップ「${c.telop.text}」／タグ ${c.tags.join("・")}。${hit.length ? `一致：${hit.join("・")}` : "タグが1つもテロップに含まれていません（映像と合っているか確認してください）"}` });
+  }
   for (const c of p.cuts) {
     if (!c.zoom.enabled) continue;
     const s = totalScale(c.zoom.ratePerSec, displayFrames(c));
-    add({ id: "zoom-range", checkId: `zoom-range-${c.id}`, cutId: c.id, status: s > ZOOM_MAX + 1e-9 ? "warn" : "pass",
-      detail: `${c.id}：ズーム ${(c.zoom.ratePerSec * 100).toFixed(1)}%/秒、総倍率 ${s.toFixed(4)}（上限 ${ZOOM_MAX}）、中心 (${c.zoom.centerX.toFixed(2)}, ${c.zoom.centerY.toFixed(2)})` });
+    const sh = zoomCenterShift(c.zoom, s);
+    const why = [];
+    if (s > ZOOM_MAX + 1e-9) why.push(`総倍率が上限 ${ZOOM_MAX} を超えています`);
+    if (c.zoom.ratePerSec < ZOOM_RATE_MIN - 1e-9 || c.zoom.ratePerSec > ZOOM_RATE_MAX + 1e-9) why.push(`ズーム量が目安（毎秒${ZOOM_RATE_MIN * 100}〜${ZOOM_RATE_MAX * 100}%）の外です`);
+    if (sh.shifted) why.push(`中心が端に寄っているため、表示範囲が画面外に出ないよう実際の中心が (${sh.ex.toFixed(3)}, ${sh.ey.toFixed(3)}) にずれます（フレームアウト）`);
+    add({ id: "zoom-range", checkId: `zoom-range-${c.id}`, cutId: c.id, status: why.length ? "warn" : "pass",
+      detail: `${c.id}：ズーム ${(c.zoom.ratePerSec * 100).toFixed(1)}%/秒、総倍率 ${s.toFixed(4)}（上限 ${ZOOM_MAX}）、指定の中心 (${c.zoom.centerX.toFixed(2)}, ${c.zoom.centerY.toFixed(2)})${why.length ? "。" + why.join("、") : ""}` });
   }
-  add({ id: "zoom-range", checkId: "zoom-range", status: "pending",
-    detail: "中心の「フレームアウト」の判定方法（ズーム後の表示範囲の扱い）と、「毎秒2パーセント程度」の許容幅が仕様書で定義されていないため、総倍率の上限以外は未実施です（仕様確認待ち）" });
+  if (!p.cuts.some(c => c.zoom.enabled)) add({ id: "zoom-range", checkId: "zoom-range", status: "pass", detail: "ズームが有効なカットはありません" });
   for (const c of p.cuts) if (c.speed > 1.5)
     add({ id: "speed-range", checkId: `speed-range-${c.id}`, cutId: c.id, status: "warn", detail: `${c.id}：速度 ${c.speed}倍（1.5倍超。指定済みか確認してください）` });
   if (!p.cuts.some(c => c.speed > 1.5)) add({ id: "speed-range", checkId: "speed-range", status: "pass", detail: `全カット1.5倍以下（最大 ${Math.max(...p.cuts.map(c => c.speed))}倍）` });

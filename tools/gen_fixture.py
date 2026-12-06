@@ -21,6 +21,7 @@ variant:
   missingkey    必須項目を欠く（T-10）
   v999          schemaVersion 999（T-09）
   badtrim       trimOutFrame を範囲外にする
+  still         c13（表示2.7秒、ズームなし）を動きのない固定画にする（静止カットの確認）
 """
 import hashlib, json, os, subprocess, sys, tempfile, zipfile, copy
 
@@ -32,7 +33,7 @@ AENC = ["-c:a", "aac", "-profile:a", "aac_low", "-ar", "48000", "-ac", "2", "-b:
 
 # (id, frames, speed, telop, tags, zoom rate, center)
 CUTS = [
-    ("c01", 66, 1.0, "タコを茹でて切る", ["タコ", "茹でる", "切る"], 0.02, (0.5, 0.42)),
+    ("c01", 66, 1.0, "タコを茹でて切る", ["タコ", "茹でる", "切る"], 0.02, (0.5, 0.5)),
     ("c02", 60, 1.0, "にんにくを潰す", ["にんにく", "潰す"], 0.02, (0.5, 0.5)),
     ("c03", 63, 1.0, "オリーブオイルで炒める", ["オリーブオイル", "炒める"], 0.02, (0.5, 0.5)),
     ("c04", 57, 1.0, "唐辛子を加える", ["唐辛子", "加える"], 0.02, (0.5, 0.5)),
@@ -44,7 +45,8 @@ CUTS = [
     ("c10", 66, 1.0, "パンで和える", ["パン", "和える"], 0.02, (0.5, 0.5)),
     ("c11", 60, 1.0, None, ["盛り付け"], 0.02, (0.5, 0.5)),
     ("c12", 66, 1.0, "パセリを散らす", ["パセリ", "散らす"], 0.02, (0.5, 0.5)),
-    ("c13", 81, 1.0, "完成", ["完成", "盛り付け"], 0.0, (0.5, 0.5)),
+    # c13 は表示2.7秒。テロップ1件の表示秒数の目安（1.4〜2.2秒）を外れるため、正常版ではテロップなしとする
+    ("c13", 81, 1.0, None, ["完成", "盛り付け"], 0.0, (0.5, 0.5)),
 ]
 SUMMARY_LINES = ["材料費（1人前・全部込み）", "・タコ 50g：149円", "合計 366円（1人前）"]
 COLORS = ["c0392b", "d35400", "f39c12", "16a085", "27ae60", "2980b9", "8e44ad", "2c3e50", "7f8c8d", "e84393", "00b894", "0984e3", "6c5ce7", "444444"]
@@ -59,12 +61,15 @@ def esc(t):
 
 
 def make_segment(path, n, frames, label, telop=None, *, crf=None, vfr=False, noaudio=False, black=0, silent=False,
-                 audio_short_frames=0, gain=0, summary_lines=None):
+                 audio_short_frames=0, gain=0, summary_lines=None, static=False):
     d = frames / 30
     col = COLORS[(n - 1) % len(COLORS)]
-    vf = (f"[0:v]noise=alls=5:allf=t,drawbox=x='mod(t*400\\,1080)':y=900:w=120:h=120:color=white@0.85:t=fill,"
+    # 動く要素：drawbox は時刻の変数を使えないため、drawtext の「■」を横に動かす（静止カットの判定に引っかからない程度の動き）
+    vf = (f"[0:v]noise=alls=5:allf=t,drawtext=fontfile={FONT}:text='■':fontsize=360:fontcolor=white@0.85:x='mod(t*500\\,1080)-180':y=1000,"
           f"drawtext=fontfile={FONT}:text='{esc(label)}':fontsize=140:fontcolor=white:borderw=6:bordercolor=black:x=(w-tw)/2:y=360,"
           f"drawtext=fontfile={FONT}:text='F %{{frame_num}}':fontsize=80:fontcolor=white:borderw=4:bordercolor=black:x=(w-tw)/2:y=600")
+    if static:
+        vf = f"[0:v]drawtext=fontfile={FONT}:text='{esc(label)}':fontsize=140:fontcolor=white:borderw=6:bordercolor=black:x=(w-tw)/2:y=360"
     if summary_lines is not None:
         vf = f"[0:v]drawbox=x=80:y=500:w=920:h=900:color=white@0.9:t=fill"
         for i, line in enumerate(summary_lines):
@@ -117,6 +122,7 @@ def main():
         if "blackhead" in variants and cid == "c01": kw["black"] = 15
         if "silence" in variants and cid == "c07": kw["silent"] = True
         if "shortaudio" in variants and cid == "c09": kw["audio_short_frames"] = 6
+        if "still" in variants and cid == "c13": kw["static"] = True
         make_segment(f"{tmp}/segments/{cid}_base.mp4", i, frames, cid.upper(), None, **kw)
         fkw = dict(kw)
         if "vfr" in variants and cid == "c03": fkw["vfr"] = True

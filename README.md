@@ -15,7 +15,7 @@ Claudeが出力した受け渡しZIPを読み込み、本人が5つの操作（�
 | docs/js/schema.js | プロジェクトJSONの検証と旧版の変換（第3.3〜3.5章） |
 | docs/js/mp4.js | MP4構造の解析（avcC、stts、stss、mdhd、esds、tkhd、x264 SEI） |
 | docs/js/verify.js | 照合1〜3と指紋照合（第6.1章） |
-| docs/js/engine.js | 書き出し（修正方式）、トリム再エンコード、出力の検査 |
+| docs/js/engine.js | 書き出し（修正方式）、トリム再エンコード、再レンダリング（テロップ・ズーム・まとめ画面の焼き込み）、出力の検査 |
 | docs/js/qc.js | 自動検品（第7章）と確認済み記録の失効（第3.3章） |
 | docs/js/store.js | 自動保存（IndexedDB、世代管理、異常終了の検出） |
 | docs/js/zipread.js | 受け渡しZIPの遅延展開（全件をメモリに載せない） |
@@ -23,13 +23,13 @@ Claudeが出力した受け渡しZIPを読み込み、本人が5つの操作（�
 | tools/derive_fixture.py | JSONだけを変えた異常系ZIPの派生 |
 | tests/acceptance.mjs | 受け入れテストのうちPCで実施できるものの自動実行（結果はPC参考） |
 
-## 未実装（仕様確認待ち）
-実装報告の「判断をお願いしたいこと」を参照。主なもの：テロップ・ズーム・まとめ画面の焼き込み（再レンダリング）、先頭黒フレーム・静止カット・テロップと映像の一致・ズーム中心のフレームアウトの判定基準、v1形式の変換、メモリ逼迫の検出。
+## 確認事項の扱い
+Q1〜Q15 は本人の回答どおりに実装済み（reports/仕様追記案_確認事項の回答_2026-12-06.md）。仕様書への追記は本人の承認待ち。新しい確認事項 Q16（長いテロップのはみ出し）と Q17（ズーム中心のずれの警告範囲）も同じ文書にあります。
 
 ## テストの実行
 ```
 python3 tools/gen_fixture.py fx/normal.zip            # 正常版（約52MB）
-python3 tools/gen_fixture.py fx/vfr.zip vfr           # メディアの変種：vfr param noaudio silence shortaudio blackhead
+python3 tools/gen_fixture.py fx/vfr.zip vfr           # メディアの変種：vfr param noaudio silence shortaudio blackhead still
 python3 tools/derive_fixture.py fx/normal.zip fx/v2.zip v2   # JSONの変種
 (cd docs && python3 -m http.server 8765) &
 NODE_PATH=$(npm root -g) node tests/acceptance.mjs fx tests/out

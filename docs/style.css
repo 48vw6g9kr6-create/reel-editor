@@ -60,6 +60,7 @@ button.danger { background: #3a1513; border-color: var(--bad); color: #ffb4ae; }
 .clip .frm { position: absolute; left: 22px; bottom: 2px; font-size: 10px; background: rgba(0,0,0,.6); border-radius: 4px; padding: 0 4px; }
 .clip .flag { position: absolute; right: 3px; top: 2px; font-size: 10px; background: var(--warn); color: #000; border-radius: 4px; padding: 0 3px; }
 .clip .flag.bad { background: var(--bad); color: #fff; }
+.clip .flag.ok { background: var(--ok, #2e7d32); color: #fff; }
 .clip .h { position: absolute; top: 0; bottom: 0; width: 18px; background: rgba(255,255,255,.25); touch-action: none; }
 .clip .h.l { left: 0; } .clip .h.r { right: 0; }
 .clip .h::after { content: ""; position: absolute; top: 30%; bottom: 30%; left: 7px; width: 3px; background: #fff; border-radius: 2px; }

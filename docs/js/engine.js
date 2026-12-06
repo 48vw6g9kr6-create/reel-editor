@@ -38,6 +38,50 @@ export class Engine {
     if (this.cancelled) throw new CancelledError();
     if (code !== 0) throw new Error(`ffmpegが失敗しました（終了コード ${code}）`);
   }
+  // 焼き込み用フォント（第3章：IPA明朝をサブセット化せずに使う）。ffmpegのFSへ1回だけ置く
+  async ensureFont(url) {
+    if (this.fontLoaded === this.ff) return;
+    const r = await fetch(url); if (!r.ok) throw new Error(`フォントを取得できません（${r.status}）`);
+    await this.write("ipam.ttf", new Uint8Array(await r.arrayBuffer()));
+    this.fontLoaded = this.ff;
+  }
+
+  /**
+   * カットの再レンダリング（第2.3章、第4章 操作4・5）：segmentBase へズームとテロップを焼き込み、segmentFinal 相当を作る。
+   * 表現はPoCの値で固定（Q1・Q3の回答）。ズームの起点は trimInFrame（その時点の倍率1.0）、中心は表示範囲が画面外へ出ないようにクランプ
+   * opt: { telop: string|null, zoom: {enabled, ratePerSec, centerX, centerY}, trimInFrame }
+   */
+  async rerenderCut(src, dst, opt) {
+    const vf = [];
+    const z = opt.zoom;
+    if (z.enabled && z.ratePerSec > 0) {
+      const zexpr = `1+${z.ratePerSec}*max(0,on-${opt.trimInFrame})/30`;
+      vf.push(`zoompan=z='${zexpr}':x='min(max(iw*${z.centerX}-iw/zoom/2,0),iw-iw/zoom)':y='min(max(ih*${z.centerY}-ih/zoom/2,0),ih-ih/zoom)':d=1:s=1080x1920:fps=30`);
+    }
+    if (opt.telop) {
+      await this.write("telop.txt", new TextEncoder().encode(opt.telop));
+      vf.push("drawtext=fontfile=/ipam.ttf:textfile=/telop.txt:expansion=none:fontsize=72:fontcolor=white:borderw=5:bordercolor=black:line_spacing=24:x=64:y=h-th-320");
+    }
+    return this.rerender(src, dst, vf);
+  }
+  // まとめ画面の再レンダリング（第5章）：segmentBase（背景とレイアウト適用済み）へ lines を焼き込む。値はテスト素材の値で固定（Q2の回答）
+  async rerenderSummary(src, dst, lines) {
+    const vf = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (!lines[i]) continue;
+      await this.write(`line${i}.txt`, new TextEncoder().encode(lines[i]));
+      vf.push(`drawtext=fontfile=/ipam.ttf:textfile=/line${i}.txt:expansion=none:fontsize=64:fontcolor=black:x=130:y=${600 + i * 120}`);
+    }
+    return this.rerender(src, dst, vf);
+  }
+  async rerender(src, dst, vf) {
+    await this.del(dst);
+    vf.push("format=yuv420p");
+    // 映像だけ固定表で再エンコードし、音声は segmentBase のものをそのまま使う（音声は書き出し時にデコードして連結する）
+    await this.run(["-i", src, "-vf", vf.join(","), "-map", "0:v", "-map", "0:a", ...ENC_V, "-c:a", "copy", "-movflags", "+faststart", dst]);
+    return await this.read(dst);
+  }
+
   async write(name, u8) { await this.ff.writeFile(name, u8); }
   async read(name) { return await this.ff.readFile(name); }
   async del(name) { try { await this.ff.deleteFile(name); } catch {} }
@@ -117,6 +161,26 @@ export class Engine {
     }
     if (cur) cur.toEnd = true, silences.push(cur); // 末尾まで続く無音（終端はファイル末尾）
     return { audioDecodedSamples: samples, audioDecodedMs: samples / SR * 1000, integratedLufs: Number(loud.input_i), loud, silences };
+  }
+
+  // 先頭黒フレーム（第7.2章、Q4の回答）：先頭15フレームの平均輝度（YAVG）
+  async headLuma(out, n = 15) {
+    const start = this.log.length;
+    await this.run(["-i", out, "-map", "0:v", "-vf", `trim=end_frame=${n},signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG`, "-f", "null", "-"]);
+    return this.log.slice(start).map(l => l.match(/lavfi\.signalstats\.YAVG=([\d.]+)/)).filter(Boolean).map(m => +m[1]);
+  }
+
+  // 静止カット（第7.3章、Q6の回答）：指定フレームを縮小した輝度画像として取り出す。frames は昇順・重複なし
+  async grabGray(out, frames, w = 54, h = 96) {
+    await this.del("grab.raw");
+    const sel = frames.map(f => `eq(n,${f})`).join("+");
+    // 選んだフレームに連番の時刻を付け直す（固定フレームレートの出力で、フレームが複製されて順番がずれないようにする）
+    await this.run(["-i", out, "-map", "0:v", "-vf", `select='${sel}',setpts=N/30/TB,scale=${w}:${h},format=gray`, "-r", "30", "-frames:v", String(frames.length), "-f", "rawvideo", "grab.raw"]);
+    const raw = await this.read("grab.raw"); await this.del("grab.raw");
+    const sz = w * h, map = new Map();
+    if (raw.length !== frames.length * sz) { this.log.push(`grabGray：取り出したフレーム数が一致しません（${raw.length / sz}／${frames.length}）`); return map; }
+    frames.forEach((f, i) => map.set(f, raw.subarray(i * sz, (i + 1) * sz)));
+    return map;
   }
 }
 

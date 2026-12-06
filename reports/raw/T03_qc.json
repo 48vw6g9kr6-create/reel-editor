@@ -1,13 +1,13 @@
 {
  "blocked": false,
- "result": "書き出しました（5.7秒、25.9MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）",
+ "result": "書き出しました（17.9秒、22.4MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）",
  "qc": [
   {
    "id": "head-black-frame",
    "checkId": "head-black-frame",
-   "status": "pending",
+   "status": "pass",
    "hard": true,
-   "detail": "判定に使う「数フレーム」の枚数と、黒とみなす平均輝度のしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+   "detail": "先頭15フレームの平均輝度 最小 99.8（基準：すべて24より大きいこと）"
   },
   {
    "id": "profile-mismatch",
@@ -19,9 +19,9 @@
   {
    "id": "duration-mismatch",
    "checkId": "duration-mismatch",
-   "status": "pending",
+   "status": "pass",
    "hard": true,
-   "detail": "総尺 30.200秒／想定 30.200秒（差 0.000秒、基準0.5秒以内）。尺は基準内です。ただし「ファイルサイズの異常な小ささ」の判定基準が仕様書で定義されていないため、この項目は未完了です（仕様確認待ち） ファイルサイズ 25,932,232 バイト"
+   "detail": "総尺 30.200秒／想定 30.200秒（差 0.000秒、基準0.5秒以内）。ファイルサイズ 22,366,581 バイト／連結に使ったセグメントの合計 22,389,780 バイト（基準：合計の50%以上）"
   },
   {
    "id": "av-sync-drift",
@@ -46,10 +46,10 @@
   },
   {
    "id": "still-cut",
-   "checkId": "still-cut",
-   "status": "pending",
+   "checkId": "still-cut-c13",
+   "status": "pass",
    "hard": false,
-   "detail": "「差分量」の計算方法と、固定画とみなすしきい値が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+   "detail": "c13：表示 2.70秒、始点・中央・終点の差分平均 6.52／8.62／6.01（基準：すべて1未満かつ表示2.5秒超で警告）"
   },
   {
    "id": "silence-range",
@@ -70,189 +70,238 @@
    "checkId": "telop-rate-c01",
    "status": "pass",
    "hard": false,
-   "detail": "c01：8文字 ÷ 2.20秒 ＝ 3.6文字/秒（基準：14文字/秒以下）"
+   "detail": "c01：8文字 ÷ 2.20秒 ＝ 3.6文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c02",
    "status": "pass",
    "hard": false,
-   "detail": "c02：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下）"
+   "detail": "c02：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c03",
    "status": "pass",
    "hard": false,
-   "detail": "c03：11文字 ÷ 2.10秒 ＝ 5.2文字/秒（基準：14文字/秒以下）"
+   "detail": "c03：11文字 ÷ 2.10秒 ＝ 5.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c04",
    "status": "pass",
    "hard": false,
-   "detail": "c04：7文字 ÷ 1.90秒 ＝ 3.7文字/秒（基準：14文字/秒以下）"
+   "detail": "c04：7文字 ÷ 1.90秒 ＝ 3.7文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c05",
    "status": "pass",
    "hard": false,
-   "detail": "c05：6文字 ÷ 2.00秒 ＝ 3.0文字/秒（基準：14文字/秒以下）"
+   "detail": "c05：6文字 ÷ 2.00秒 ＝ 3.0文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c06",
    "status": "pass",
    "hard": false,
-   "detail": "c06：6文字 ÷ 1.80秒 ＝ 3.3文字/秒（基準：14文字/秒以下）"
+   "detail": "c06：6文字 ÷ 1.80秒 ＝ 3.3文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c07",
    "status": "pass",
    "hard": false,
-   "detail": "c07：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下）"
+   "detail": "c07：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c08",
    "status": "pass",
    "hard": false,
-   "detail": "c08：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下）"
+   "detail": "c08：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c09",
    "status": "pass",
    "hard": false,
-   "detail": "c09：6文字 ÷ 1.90秒 ＝ 3.2文字/秒（基準：14文字/秒以下）"
+   "detail": "c09：6文字 ÷ 1.90秒 ＝ 3.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c10",
    "status": "pass",
    "hard": false,
-   "detail": "c10：6文字 ÷ 2.20秒 ＝ 2.7文字/秒（基準：14文字/秒以下）"
+   "detail": "c10：6文字 ÷ 2.20秒 ＝ 2.7文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-rate",
    "checkId": "telop-rate-c12",
    "status": "pass",
    "hard": false,
-   "detail": "c12：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下）"
-  },
-  {
-   "id": "telop-rate",
-   "checkId": "telop-rate-c13",
-   "status": "pass",
-   "hard": false,
-   "detail": "c13：2文字 ÷ 2.70秒 ＝ 0.7文字/秒（基準：14文字/秒以下）"
-  },
-  {
-   "id": "telop-rate",
-   "checkId": "telop-rate",
-   "status": "pending",
-   "hard": false,
-   "detail": "表示秒数の目安（1文1.4〜2.2秒）の判定は、「1文」の区切り方が仕様書で定義されていないため未実施です（仕様確認待ち）。文字数密度（14文字/秒）は上記のとおり判定済みです"
+   "detail": "c12：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match",
-   "status": "pending",
+   "checkId": "telop-tag-match-c01",
+   "status": "pass",
    "hard": false,
-   "detail": "テロップ文から食材名・動作語を取り出す方法と「明らかな不一致」の基準が仕様書で定義されていないため、未実施です（仕様確認待ち）"
+   "detail": "c01：テロップ「タコを茹でて切る」／タグ タコ・茹でる・切る。一致：タコ・切る"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c02",
+   "status": "pass",
+   "hard": false,
+   "detail": "c02：テロップ「にんにくを潰す」／タグ にんにく・潰す。一致：にんにく・潰す"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c03",
+   "status": "pass",
+   "hard": false,
+   "detail": "c03：テロップ「オリーブオイルで炒める」／タグ オリーブオイル・炒める。一致：オリーブオイル・炒める"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c04",
+   "status": "pass",
+   "hard": false,
+   "detail": "c04：テロップ「唐辛子を加える」／タグ 唐辛子・加える。一致：唐辛子・加える"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c05",
+   "status": "pass",
+   "hard": false,
+   "detail": "c05：テロップ「タコを入れる」／タグ タコ・入れる。一致：タコ・入れる"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c06",
+   "status": "pass",
+   "hard": false,
+   "detail": "c06：テロップ「トマトを潰す」／タグ トマト・潰す。一致：トマト・潰す"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c07",
+   "status": "pass",
+   "hard": false,
+   "detail": "c07：テロップ「弱火で煮詰める」／タグ 煮詰める・フライパン。一致：煮詰める"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c08",
+   "status": "pass",
+   "hard": false,
+   "detail": "c08：テロップ「パスタを茹でる」／タグ パスタ・茹でる。一致：パスタ・茹でる"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c09",
+   "status": "pass",
+   "hard": false,
+   "detail": "c09：テロップ「茹で汁を足す」／タグ 茹で汁・足す。一致：茹で汁・足す"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c10",
+   "status": "pass",
+   "hard": false,
+   "detail": "c10：テロップ「パンで和える」／タグ パン・和える。一致：パン・和える"
+  },
+  {
+   "id": "telop-tag-match",
+   "checkId": "telop-tag-match-c12",
+   "status": "pass",
+   "hard": false,
+   "detail": "c12：テロップ「パセリを散らす」／タグ パセリ・散らす。一致：パセリ・散らす"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c01",
    "status": "pass",
    "hard": false,
-   "detail": "c01：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.42)"
+   "detail": "c01：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c02",
    "status": "pass",
    "hard": false,
-   "detail": "c02：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c02：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c03",
    "status": "pass",
    "hard": false,
-   "detail": "c03：ズーム 2.0%/秒、総倍率 1.0420（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c03：ズーム 2.0%/秒、総倍率 1.0420（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c04",
    "status": "pass",
    "hard": false,
-   "detail": "c04：ズーム 2.0%/秒、総倍率 1.0380（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c04：ズーム 2.0%/秒、総倍率 1.0380（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c05",
    "status": "pass",
    "hard": false,
-   "detail": "c05：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c05：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c06",
    "status": "pass",
    "hard": false,
-   "detail": "c06：ズーム 2.0%/秒、総倍率 1.0360（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c06：ズーム 2.0%/秒、総倍率 1.0360（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c07",
    "status": "pass",
    "hard": false,
-   "detail": "c07：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c07：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c08",
    "status": "pass",
    "hard": false,
-   "detail": "c08：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c08：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c09",
    "status": "pass",
    "hard": false,
-   "detail": "c09：ズーム 2.0%/秒、総倍率 1.0380（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c09：ズーム 2.0%/秒、総倍率 1.0380（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c10",
    "status": "pass",
    "hard": false,
-   "detail": "c10：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c10：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c11",
    "status": "pass",
    "hard": false,
-   "detail": "c11：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、中心 (0.50, 0.50)"
+   "detail": "c11：ズーム 2.0%/秒、総倍率 1.0400（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "zoom-range",
    "checkId": "zoom-range-c12",
    "status": "pass",
    "hard": false,
-   "detail": "c12：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、中心 (0.50, 0.50)"
-  },
-  {
-   "id": "zoom-range",
-   "checkId": "zoom-range",
-   "status": "pending",
-   "hard": false,
-   "detail": "中心の「フレームアウト」の判定方法（ズーム後の表示範囲の扱い）と、「毎秒2パーセント程度」の許容幅が仕様書で定義されていないため、総倍率の上限以外は未実施です（仕様確認待ち）"
+   "detail": "c12：ズーム 2.0%/秒、総倍率 1.0440（上限 1.06）、指定の中心 (0.50, 0.50)"
   },
   {
    "id": "speed-range",
@@ -276,6 +325,6 @@
    "detail": "書き出し実測 30.20秒／想定 30.20秒、カット数 13＋まとめ画面（目安：30〜35秒）"
   }
  ],
- "deliver": "納品完了にできません：未実施の検品 6件（仕様確認待ち）",
- "deliverDisabled": true
+ "deliver": "納品完了にできます",
+ "deliverDisabled": false
 }

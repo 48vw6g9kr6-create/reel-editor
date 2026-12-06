@@ -1,29 +1,34 @@
-書き出し開始 2026-12-05T19:04:28.008Z
+書き出し開始 2026-12-06T00:08:14.877Z
 プロジェクト fixture_dummy_2026-12-06
 音声ビットレートの指定：192kbps（-b:a 192k）
-[2026-12-05T19:04:28.008Z] ffmpeg.wasm を準備しています（初回は約31MBを取得します）
-[2026-12-05T19:04:28.195Z] セグメントを準備中：segments/c01_final.mp4
-[2026-12-05T19:04:28.206Z] セグメントを準備中：segments/c02_final.mp4
-[2026-12-05T19:04:28.215Z] セグメントを準備中：segments/c03_final.mp4
-[2026-12-05T19:04:28.223Z] セグメントを準備中：segments/c04_final.mp4
-[2026-12-05T19:04:28.229Z] セグメントを準備中：segments/c05_final.mp4
-[2026-12-05T19:04:28.236Z] セグメントを準備中：segments/c06_final.mp4
-[2026-12-05T19:04:28.245Z] セグメントを準備中：segments/c07_final.mp4
-[2026-12-05T19:04:28.253Z] セグメントを準備中：segments/c08_final.mp4
-[2026-12-05T19:04:28.259Z] セグメントを準備中：segments/c09_final.mp4
-[2026-12-05T19:04:28.266Z] セグメントを準備中：segments/c10_final.mp4
-[2026-12-05T19:04:28.272Z] セグメントを準備中：segments/c11_final.mp4
-[2026-12-05T19:04:28.280Z] セグメントを準備中：segments/c12_final.mp4
-[2026-12-05T19:04:28.288Z] セグメントを準備中：segments/c13_final.mp4
-[2026-12-05T19:04:28.296Z] セグメントを準備中：segments/summary_final.mp4
+audio.gainDb：セグメントへ適用済みの値の記録として扱い、アプリでは適用しません（Q11の回答）。値：c01=0 c02=0 c03=0 c04=0 c05=0 c06=0 c07=0 c08=0 c09=0 c10=0 c11=0 c12=0 c13=0
+[2026-12-06T00:08:14.877Z] ffmpeg.wasm を準備しています（初回は約31MBを取得します）
+[2026-12-06T00:08:15.093Z] ffmpeg.wasm の準備ができました
+[2026-12-06T00:08:15.093Z] セグメントを準備中：segments/c01_final.mp4
+[2026-12-06T00:08:15.105Z] セグメントを準備中：segments/c02_final.mp4
+[2026-12-06T00:08:15.113Z] セグメントを準備中：segments/c03_final.mp4
+[2026-12-06T00:08:15.121Z] セグメントを準備中：segments/c04_final.mp4
+[2026-12-06T00:08:15.131Z] セグメントを準備中：segments/c05_final.mp4
+[2026-12-06T00:08:15.140Z] セグメントを準備中：segments/c06_final.mp4
+[2026-12-06T00:08:15.148Z] セグメントを準備中：segments/c07_final.mp4
+[2026-12-06T00:08:15.160Z] セグメントを準備中：segments/c08_final.mp4
+[2026-12-06T00:08:15.166Z] セグメントを準備中：segments/c09_final.mp4
+[2026-12-06T00:08:15.174Z] セグメントを準備中：segments/c10_final.mp4
+[2026-12-06T00:08:15.181Z] セグメントを準備中：segments/c11_final.mp4
+[2026-12-06T00:08:15.188Z] セグメントを準備中：segments/c12_final.mp4
+[2026-12-06T00:08:15.196Z] セグメントを準備中：segments/c13_final.mp4
+[2026-12-06T00:08:15.206Z] セグメントを準備中：segments/summary_final.mp4
 境界フェード：無効（既定）
-[2026-12-05T19:04:28.300Z] 音量の測定（loudnorm 1パス目）
-[2026-12-05T19:04:30.189Z] 連結と音声の書き出し（loudnorm 2パス目、音声の再エンコード1回）
-[2026-12-05T19:04:32.307Z] 書き出しファイルを検査しています
-書き出し完了 5682ms／25,932,232バイト
+[2026-12-06T00:08:15.209Z] 音量の測定（loudnorm 1パス目）
+[2026-12-06T00:08:17.081Z] 連結と音声の書き出し（loudnorm 2パス目、音声の再エンコード1回）
+[2026-12-06T00:08:19.265Z] 書き出しファイルを検査しています
+書き出し完了 17835ms／22,366,581バイト（連結に使ったセグメント合計 22,389,780バイト）
 音声の実測平均ビットレート：192.1kbps（表示のみ。合否には使いません）
 loudnorm：1パス目 -18.99 LUFS → 2パス目 linear
 デコード後の音声実長 30208.0ms
+先頭15フレームの平均輝度：99.8 100.1 100.3 100.6 100.8 101.1 101.4 101.6 101.8 101.9 101.8 101.9 101.8 101.9 101.9
+
+---- 再レンダリングの記録 ----
 
 ---- ffmpeg ログ ----
 $ ffmpeg -i in_00.mp4 -i in_01.mp4 -i in_02.mp4 -i in_03.mp4 -i in_04.mp4 -i in_05.mp4 -i in_06.mp4 -i in_07.mp4 -i in_08.mp4 -i in_09.mp4 -i in_10.mp4 -i in_11.mp4 -i in_12.mp4 -i in_13.mp4 -filter_complex [0:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s0];[1:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s1];[2:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=100800,atrim=start_sample=0:end_sample=100800,asetpts=PTS-STARTPTS[s2];[3:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=91200,atrim=start_sample=0:end_sample=91200,asetpts=PTS-STARTPTS[s3];[4:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s4];[5:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=86400,atrim=start_sample=0:end_sample=86400,asetpts=PTS-STARTPTS[s5];[6:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s6];[7:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s7];[8:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=91200,atrim=start_sample=0:end_sample=91200,asetpts=PTS-STARTPTS[s8];[9:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s9];[10:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=96000,atrim=start_sample=0:end_sample=96000,asetpts=PTS-STARTPTS[s10];[11:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=105600,atrim=start_sample=0:end_sample=105600,asetpts=PTS-STARTPTS[s11];[12:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=129600,atrim=start_sample=0:end_sample=129600,asetpts=PTS-STARTPTS[s12];[13:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_len=144000,atrim=start_sample=0:end_sample=144000,asetpts=PTS-STARTPTS[s13];[s0][s1][s2][s3][s4][s5][s6][s7][s8][s9][s10][s11][s12][s13]concat=n=14:v=0:a=1[acat];[acat]loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json[aout] -map [aout] -f null -
@@ -44,8 +49,8 @@ Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'in_00.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 7639 kb/s
-  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7431 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 6761 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6554 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -60,8 +65,8 @@ Input #1, mov,mp4,m4a,3gp,3g2,mj2, from 'in_01.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 7617 kb/s
-  Stream #1:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7409 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6101 kb/s
+  Stream #1:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5892 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -76,8 +81,8 @@ Input #2, mov,mp4,m4a,3gp,3g2,mj2, from 'in_02.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.10, start: 0.000000, bitrate: 8412 kb/s
-  Stream #2:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8203 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.10, start: 0.000000, bitrate: 7293 kb/s
+  Stream #2:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7084 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -92,8 +97,8 @@ Input #3, mov,mp4,m4a,3gp,3g2,mj2, from 'in_03.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:01.90, start: 0.000000, bitrate: 6837 kb/s
-  Stream #3:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6629 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6207 kb/s
+  Stream #3:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5999 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -108,8 +113,8 @@ Input #4, mov,mp4,m4a,3gp,3g2,mj2, from 'in_04.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 7160 kb/s
-  Stream #4:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6952 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6253 kb/s
+  Stream #4:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6044 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -124,8 +129,8 @@ Input #5, mov,mp4,m4a,3gp,3g2,mj2, from 'in_05.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:01.80, start: 0.000000, bitrate: 7818 kb/s
-  Stream #5:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7609 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:01.80, start: 0.000000, bitrate: 6401 kb/s
+  Stream #5:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6193 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -140,8 +145,8 @@ Input #6, mov,mp4,m4a,3gp,3g2,mj2, from 'in_06.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 8460 kb/s
-  Stream #6:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8253 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7292 kb/s
+  Stream #6:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7085 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -156,8 +161,8 @@ Input #7, mov,mp4,m4a,3gp,3g2,mj2, from 'in_07.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 6672 kb/s
-  Stream #7:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6464 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6167 kb/s
+  Stream #7:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5959 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -172,8 +177,8 @@ Input #8, mov,mp4,m4a,3gp,3g2,mj2, from 'in_08.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:01.90, start: 0.000000, bitrate: 6904 kb/s
-  Stream #8:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6695 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6396 kb/s
+  Stream #8:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6188 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -188,8 +193,8 @@ Input #9, mov,mp4,m4a,3gp,3g2,mj2, from 'in_09.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 7147 kb/s
-  Stream #9:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6939 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 6839 kb/s
+  Stream #9:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6631 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -204,8 +209,8 @@ Input #10, mov,mp4,m4a,3gp,3g2,mj2, from 'in_10.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 7840 kb/s
-  Stream #10:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7631 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 5451 kb/s
+  Stream #10:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5242 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -220,8 +225,8 @@ Input #11, mov,mp4,m4a,3gp,3g2,mj2, from 'in_11.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 7631 kb/s
-  Stream #11:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7423 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7246 kb/s
+  Stream #11:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7038 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -236,8 +241,8 @@ Input #12, mov,mp4,m4a,3gp,3g2,mj2, from 'in_12.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.70, start: 0.000000, bitrate: 8224 kb/s
-  Stream #12:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8017 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.70, start: 0.000000, bitrate: 6445 kb/s
+  Stream #12:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6238 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -288,11 +293,11 @@ Output #0, null, to 'pipe:':
     Metadata:
       encoder         : Lavc59.37.100 pcm_s16le
 size=N/A time=00:00:00.00 bitrate=N/A speed=   0x    
-size=N/A time=00:00:09.70 bitrate=N/A speed=19.2x    
-size=N/A time=00:00:22.00 bitrate=N/A speed=21.9x    
-size=N/A time=00:00:30.20 bitrate=N/A speed=22.8x    
+size=N/A time=00:00:10.90 bitrate=N/A speed=21.6x    
+size=N/A time=00:00:22.80 bitrate=N/A speed=22.6x    
+size=N/A time=00:00:30.20 bitrate=N/A speed=23.3x    
 video:0kB audio:22650kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
-[Parsed_loudnorm_57 @ 0x2167e40] 
+[Parsed_loudnorm_57 @ 0x1ad6ac0] 
 {
 	"input_i" : "-18.99",
 	"input_tp" : "-11.74",
@@ -320,8 +325,8 @@ ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
   libpostproc    56.  6.100 / 56.  6.100
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0xdfa270] Auto-inserting h264_mp4toannexb bitstream filter
 Input #0, concat, from 'list.ffconcat':
-  Duration: N/A, start: 0.000000, bitrate: 7431 kb/s
-  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7431 kb/s, 30 fps, 30 tbr, 15360 tbn
+  Duration: N/A, start: 0.000000, bitrate: 6554 kb/s
+  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6554 kb/s, 30 fps, 30 tbr, 15360 tbn
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -332,8 +337,8 @@ Input #1, mov,mp4,m4a,3gp,3g2,mj2, from 'in_00.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 7639 kb/s
-  Stream #1:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7431 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 6761 kb/s
+  Stream #1:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6554 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -348,8 +353,8 @@ Input #2, mov,mp4,m4a,3gp,3g2,mj2, from 'in_01.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 7617 kb/s
-  Stream #2:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7409 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6101 kb/s
+  Stream #2:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5892 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -364,8 +369,8 @@ Input #3, mov,mp4,m4a,3gp,3g2,mj2, from 'in_02.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.10, start: 0.000000, bitrate: 8412 kb/s
-  Stream #3:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8203 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.10, start: 0.000000, bitrate: 7293 kb/s
+  Stream #3:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7084 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -380,8 +385,8 @@ Input #4, mov,mp4,m4a,3gp,3g2,mj2, from 'in_03.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:01.90, start: 0.000000, bitrate: 6837 kb/s
-  Stream #4:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6629 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6207 kb/s
+  Stream #4:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5999 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -396,8 +401,8 @@ Input #5, mov,mp4,m4a,3gp,3g2,mj2, from 'in_04.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 7160 kb/s
-  Stream #5:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6952 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6253 kb/s
+  Stream #5:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6044 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -412,8 +417,8 @@ Input #6, mov,mp4,m4a,3gp,3g2,mj2, from 'in_05.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:01.80, start: 0.000000, bitrate: 7818 kb/s
-  Stream #6:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7609 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:01.80, start: 0.000000, bitrate: 6401 kb/s
+  Stream #6:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6193 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -428,8 +433,8 @@ Input #7, mov,mp4,m4a,3gp,3g2,mj2, from 'in_06.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 8460 kb/s
-  Stream #7:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8253 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7292 kb/s
+  Stream #7:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7085 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -444,8 +449,8 @@ Input #8, mov,mp4,m4a,3gp,3g2,mj2, from 'in_07.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 6672 kb/s
-  Stream #8:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6464 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 6167 kb/s
+  Stream #8:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5959 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -460,8 +465,8 @@ Input #9, mov,mp4,m4a,3gp,3g2,mj2, from 'in_08.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:01.90, start: 0.000000, bitrate: 6904 kb/s
-  Stream #9:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6695 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:01.90, start: 0.000000, bitrate: 6396 kb/s
+  Stream #9:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6188 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -476,8 +481,8 @@ Input #10, mov,mp4,m4a,3gp,3g2,mj2, from 'in_09.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 7147 kb/s
-  Stream #10:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6939 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 6839 kb/s
+  Stream #10:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6631 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -492,8 +497,8 @@ Input #11, mov,mp4,m4a,3gp,3g2,mj2, from 'in_10.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.00, start: 0.000000, bitrate: 7840 kb/s
-  Stream #11:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7631 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 5451 kb/s
+  Stream #11:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5242 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -508,8 +513,8 @@ Input #12, mov,mp4,m4a,3gp,3g2,mj2, from 'in_11.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.20, start: 0.000000, bitrate: 7631 kb/s
-  Stream #12:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7423 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.20, start: 0.000000, bitrate: 7246 kb/s
+  Stream #12:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 7038 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -524,8 +529,8 @@ Input #13, mov,mp4,m4a,3gp,3g2,mj2, from 'in_12.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf60.16.100
-  Duration: 00:00:02.70, start: 0.000000, bitrate: 8224 kb/s
-  Stream #13:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 8017 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:02.70, start: 0.000000, bitrate: 6445 kb/s
+  Stream #13:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6238 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -571,7 +576,7 @@ frame=    0 fps=0.0 q=-1.0 size=       0kB time=-577014:32:22.77 bitrate=  -0.0k
 Output #0, mp4, to 'out.mp4':
   Metadata:
     encoder         : Lavf59.27.100
-  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], q=2-31, 7431 kb/s, 30 fps, 30 tbr, 15360 tbn
+  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], q=2-31, 6554 kb/s, 30 fps, 30 tbr, 15360 tbn
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -579,26 +584,25 @@ Output #0, mp4, to 'out.mp4':
   Stream #0:1: Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s
     Metadata:
       encoder         : Lavc59.37.100 aac
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
-frame=  203 fps=0.0 q=-1.0 size=    6400kB time=00:00:06.69 bitrate=7826.8kbits/s speed=13.4x    
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
-frame=  524 fps=524 q=-1.0 size=   16128kB time=00:00:17.36 bitrate=7607.7kbits/s speed=17.4x    
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x19c12b0] Auto-inserting h264_mp4toannexb bitstream filter
-[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f36a10] Auto-inserting h264_mp4toannexb bitstream filter
-frame=  817 fps=543 q=-1.0 size=   25088kB time=00:00:27.15 bitrate=7567.8kbits/s speed=18.1x    
-[mp4 @ 0x151c830] Starting second pass: moving the moov atom to the beginning of the file
-frame=  906 fps=566 q=-1.0 Lsize=   25324kB time=00:00:30.20 bitrate=6867.6kbits/s speed=18.9x    
-video:24582kB audio:709kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.133804%
-[Parsed_loudnorm_57 @ 0x14886b0] 
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
+    Last message repeated 1 times    Last message repeated 2 times    Last message repeated 2 times
+frame=  204 fps=0.0 q=-1.0 size=    5376kB time=00:00:06.70 bitrate=6573.2kbits/s speed=13.4x    
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1a7a6c0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1a7a6c0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
+frame=  487 fps=482 q=-1.0 size=   12800kB time=00:00:16.14 bitrate=6493.0kbits/s speed=  16x    
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1a7a6c0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1a7a6c0] Auto-inserting h264_mp4toannexb bitstream filter
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x110cff0] Auto-inserting h264_mp4toannexb bitstream filter
+frame=  777 fps=514 q=-1.0 size=   20480kB time=00:00:25.80 bitrate=6502.8kbits/s speed=17.1x    
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x1f0b9b0] Auto-inserting h264_mp4toannexb bitstream filter
+[mp4 @ 0x1ef4900] Starting second pass: moving the moov atom to the beginning of the file
+frame=  906 fps=539 q=-1.0 Lsize=   21842kB time=00:00:30.20 bitrate=5923.4kbits/s speed=  18x    
+video:21100kB audio:709kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.155168%
+[Parsed_loudnorm_57 @ 0x153e380] 
 {
 	"input_i" : "-19.01",
 	"input_tp" : "-11.74",
@@ -611,7 +615,7 @@ video:24582kB audio:709kB subtitle:0kB other streams:0kB global headers:0kB muxi
 	"normalization_type" : "linear",
 	"target_offset" : "0.02"
 }
-[aac @ 0x151ca40] Qavg: 662.315
+[aac @ 0x1ad6410] Qavg: 662.315
 Aborted()
 $ ffmpeg -i out.mp4 -map 0:a -ac 1 -ar 48000 -f s16le pcm.raw
 ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
@@ -631,8 +635,8 @@ Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf59.27.100
-  Duration: 00:00:30.20, start: 0.000000, bitrate: 6869 kb/s
-  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6668 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:30.20, start: 0.000000, bitrate: 5924 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5723 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -654,7 +658,7 @@ Output #0, s16le, to 'pcm.raw':
       handler_name    : SoundHandler
       vendor_id       : [0][0][0][0]
       encoder         : Lavc59.37.100 pcm_s16le
-size=    2832kB time=00:00:30.20 bitrate= 768.0kbits/s speed= 533x    
+size=    2832kB time=00:00:30.20 bitrate= 768.0kbits/s speed= 492x    
 video:0kB audio:2832kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.000000%
 Aborted()
 $ ffmpeg -i out.mp4 -map 0:a -af silencedetect=noise=-40dB:d=0.5,loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null -
@@ -675,8 +679,8 @@ Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out.mp4':
     minor_version   : 512
     compatible_brands: isomiso2avc1mp41
     encoder         : Lavf59.27.100
-  Duration: 00:00:30.20, start: 0.000000, bitrate: 6869 kb/s
-  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 6668 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+  Duration: 00:00:30.20, start: 0.000000, bitrate: 5924 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5723 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
     Metadata:
       handler_name    : VideoHandler
       vendor_id       : [0][0][0][0]
@@ -698,11 +702,12 @@ Output #0, null, to 'pipe:':
       handler_name    : SoundHandler
       vendor_id       : [0][0][0][0]
       encoder         : Lavc59.37.100 pcm_s16le
-size=N/A time=00:00:05.60 bitrate=N/A speed=20.2x    
-size=N/A time=00:00:18.10 bitrate=N/A speed=23.2x    
-size=N/A time=00:00:30.20 bitrate=N/A speed=24.7x    
+size=N/A time=00:00:03.60 bitrate=N/A speed=18.5x    
+size=N/A time=00:00:15.50 bitrate=N/A speed=22.3x    
+size=N/A time=00:00:30.20 bitrate=N/A speed=24.8x    
+size=N/A time=00:00:30.20 bitrate=N/A speed=24.8x    
 video:0kB audio:22656kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
-[Parsed_loudnorm_1 @ 0xfbf570] 
+[Parsed_loudnorm_1 @ 0xe1f680] 
 {
 	"input_i" : "-16.01",
 	"input_tp" : "-8.73",
@@ -715,4 +720,127 @@ video:0kB audio:22656kB subtitle:0kB other streams:0kB global headers:0kB muxing
 	"normalization_type" : "dynamic",
 	"target_offset" : "0.01"
 }
+Aborted()
+$ ffmpeg -i out.mp4 -map 0:v -vf trim=end_frame=15,signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG -f null -
+ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
+  built with emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.40 (5c27e79dd0a9c4e27ef2326841698cdd4f6b5784)
+  configuration: --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-I/opt/include -O3 -msimd128' --extra-cxxflags='-I/opt/include -O3 -msimd128' --disable-pthreads --disable-w32threads --disable-os2threads --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx --enable-libmp3lame --enable-libtheora --enable-libvorbis --enable-libopus --enable-zlib --enable-libwebp --enable-libfreetype --enable-libfribidi --enable-libass --enable-libzimg
+  libavutil      57. 28.100 / 57. 28.100
+  libavcodec     59. 37.100 / 59. 37.100
+  libavformat    59. 27.100 / 59. 27.100
+  libavdevice    59.  7.100 / 59.  7.100
+  libavfilter     8. 44.100 /  8. 44.100
+  libswscale      6.  7.100 /  6.  7.100
+  libswresample   4.  7.100 /  4.  7.100
+  libpostproc    56.  6.100 / 56.  6.100
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Duration: 00:00:30.20, start: 0.000000, bitrate: 5924 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5723 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Stream mapping:
+  Stream #0:0 -> #0:0 (h264 (native) -> wrapped_avframe (native))
+[Parsed_metadata_2 @ 0xfbf450] frame:0    pts:0       pts_time:0
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=99.7808
+Output #0, null, to 'pipe:':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Stream #0:0(und): Video: wrapped_avframe, yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], q=2-31, 200 kb/s, 30 fps, 30 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc59.37.100 wrapped_avframe
+[Parsed_metadata_2 @ 0xfbf450] frame:1    pts:512     pts_time:0.0333333
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=100.127
+[Parsed_metadata_2 @ 0xfbf450] frame:2    pts:1024    pts_time:0.0666667
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=100.349
+[Parsed_metadata_2 @ 0xfbf450] frame:3    pts:1536    pts_time:0.1
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=100.63
+[Parsed_metadata_2 @ 0xfbf450] frame:4    pts:2048    pts_time:0.133333
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=100.79
+[Parsed_metadata_2 @ 0xfbf450] frame:5    pts:2560    pts_time:0.166667
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.128
+[Parsed_metadata_2 @ 0xfbf450] frame:6    pts:3072    pts_time:0.2
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.351
+[Parsed_metadata_2 @ 0xfbf450] frame:7    pts:3584    pts_time:0.233333
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.627
+[Parsed_metadata_2 @ 0xfbf450] frame:8    pts:4096    pts_time:0.266667
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.793
+[Parsed_metadata_2 @ 0xfbf450] frame:9    pts:4608    pts_time:0.3
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.879
+frame=   10 fps=0.0 q=-0.0 size=N/A time=00:00:00.33 bitrate=N/A speed=0.694x    
+[Parsed_metadata_2 @ 0xfbf450] frame:10   pts:5120    pts_time:0.333333
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.848
+[Parsed_metadata_2 @ 0xfbf450] frame:11   pts:5632    pts_time:0.366667
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.88
+[Parsed_metadata_2 @ 0xfbf450] frame:12   pts:6144    pts_time:0.4
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.804
+[Parsed_metadata_2 @ 0xfbf450] frame:13   pts:6656    pts_time:0.433333
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.889
+[Parsed_metadata_2 @ 0xfbf450] frame:14   pts:7168    pts_time:0.466667
+[Parsed_metadata_2 @ 0xfbf450] lavfi.signalstats.YAVG=101.86
+frame=   15 fps=0.0 q=-0.0 Lsize=N/A time=00:00:00.50 bitrate=N/A speed=0.744x    
+video:5kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+Aborted()
+$ ffmpeg -i out.mp4 -map 0:v -vf select='eq(n,735)+eq(n,775)+eq(n,815)',setpts=N/30/TB,scale=54:96,format=gray -r 30 -frames:v 3 -f rawvideo grab.raw
+ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers
+  built with emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.40 (5c27e79dd0a9c4e27ef2326841698cdd4f6b5784)
+  configuration: --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-I/opt/include -O3 -msimd128' --extra-cxxflags='-I/opt/include -O3 -msimd128' --disable-pthreads --disable-w32threads --disable-os2threads --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx --enable-libmp3lame --enable-libtheora --enable-libvorbis --enable-libopus --enable-zlib --enable-libwebp --enable-libfreetype --enable-libfribidi --enable-libass --enable-libzimg
+  libavutil      57. 28.100 / 57. 28.100
+  libavcodec     59. 37.100 / 59. 37.100
+  libavformat    59. 27.100 / 59. 27.100
+  libavdevice    59.  7.100 / 59.  7.100
+  libavfilter     8. 44.100 /  8. 44.100
+  libswscale      6.  7.100 /  6.  7.100
+  libswresample   4.  7.100 /  4.  7.100
+  libpostproc    56.  6.100 / 56.  6.100
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Duration: 00:00:30.20, start: 0.000000, bitrate: 5924 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1080x1920 [SAR 1:1 DAR 9:16], 5723 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc60.31.102 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Stream mapping:
+  Stream #0:0 -> #0:0 (h264 (native) -> rawvideo (native))
+frame=    0 fps=0.0 q=0.0 size=       0kB time=-577014:32:22.77 bitrate=  -0.0kbits/s speed=N/A    
+    Last message repeated 1 times    Last message repeated 2 times    Last message repeated 3 times    Last message repeated 4 times    Last message repeated 5 times    Last message repeated 6 times    Last message repeated 7 times    Last message repeated 8 times    Last message repeated 9 times    Last message repeated 10 times    Last message repeated 11 times    Last message repeated 12 times    Last message repeated 13 times    Last message repeated 14 times    Last message repeated 15 times    Last message repeated 16 times    Last message repeated 17 times    Last message repeated 18 times    Last message repeated 19 times    Last message repeated 19 times
+Output #0, rawvideo, to 'grab.raw':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Stream #0:0(und): Video: rawvideo (Y800 / 0x30303859), gray(pc, progressive), 54x96 [SAR 1:1 DAR 9:16], q=2-31, 1244 kb/s, 30 fps, 30 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc59.37.100 rawvideo
+frame=    1 fps=0.1 q=-0.0 size=       5kB time=00:00:00.03 bitrate=1244.2kbits/s speed=0.00315x    
+frame=    2 fps=0.2 q=-0.0 size=      10kB time=00:00:00.06 bitrate=1244.2kbits/s speed=0.00602x    
+frame=    3 fps=0.3 q=-0.0 Lsize=      15kB time=00:00:00.10 bitrate=1244.2kbits/s speed=0.00884x    
+video:15kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: 0.000000%
 Aborted()

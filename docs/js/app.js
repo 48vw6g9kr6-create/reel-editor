@@ -30,6 +30,8 @@ const S = {
   delivered: null,
   exporting: false,
   conversions: [],
+  renders: {},             // id -> { status: running|ok|error, key, u8, seq, reasons[], error, ms }（再レンダリング結果。メモリ上だけに持ち、保存しない：第2.5章）
+  renderKey: null,
 };
 window.__app = S; // 開発時の動作確認用
 
@@ -139,7 +141,7 @@ async function linkProject(proj, conversions, source) {
   S.conversions = conversions; S.pendingSource = source;
   const zip = S.zip;
   const refs = refsOf(proj);
-  const links = {}, warnings = [], infos = [], blocks = [], fp = [];
+  const links = {}, warnings = [], infos = [], blocks = [], fp = [], frameErrs = [];
   const analyzed = [];
   for (const id of [...proj.cuts.map(c => c.id), "summary"]) links[id] = { files: {}, paramReasons: [], missing: false, missingWhat: "" };
   let n = 0;
@@ -163,7 +165,13 @@ async function linkProject(proj, conversions, source) {
     if (an.v && !an.v.cfr) warnings.push(`CFRではないセグメント：${r.ref.path}（このセグメントを含む書き出しはブロックします）`);
     if (an.v && !rotationOk(an.v)) warnings.push(`表示向きとピクセル向きが一致しません：${r.ref.path}（回転メタデータ ${an.v.matrix.join(",")}）`);
     const expect = r.id === "summary" ? proj.summaryScreen.durationFrames : proj.cuts.find(c => c.id === r.id).segmentDurationFrames;
-    if (an.v && an.v.sampleCount !== expect) infos.push(`参考：${r.ref.path} のフレーム数は ${an.v.sampleCount}、JSONの記録は ${expect} です`);
+    // Q15の回答：実ファイルのフレーム数がJSONの記録と違えば、受け渡しZIPの作成ミスとして読み込みを止める
+    if (an.v && an.v.sampleCount !== expect) frameErrs.push({ kind: "frames", path: r.ref.path, msg: `${r.ref.path} のフレーム数は ${an.v.sampleCount} ですが、プロジェクトJSONの記録（${r.id === "summary" ? "summaryScreen.durationFrames" : "segmentDurationFrames"}）は ${expect} です` });
+  }
+  if (frameErrs.length) {
+    S.zip = null; S.zipName = null;
+    $("zipStatus").textContent = "セグメントのフレーム数がプロジェクトJSONの記録と一致しないため、読み込みを止めました";
+    return showReport({ errors: frameErrs, title: source });
   }
   const { byRef, reference } = checkAll(analyzed);
   S.reference = reference;
@@ -180,8 +188,11 @@ async function linkProject(proj, conversions, source) {
   const keepState = S.project && S.project.project.id === proj.project.id && S.project === proj;
   if (!keepState) startProject(structuredClone(proj), {});
   S.pending = null;
+  const nr = [...proj.cuts.filter(c => c.needsRerender).map(c => c.id), ...(proj.summaryScreen.needsRerender ? ["まとめ画面"] : [])];
+  if (nr.length) infos.push(`needsRerender のカットを segmentBase から再レンダリングして復元します：${nr.join("、")}`);
   showReport({ conversions, warnings, infos, blocks, title: source, fp });
   renderTimeline();
+  syncRenders();
 }
 // 照合用に必要な値だけを残す（サンプル表などを保持しない）
 function slimTrack(t) {
@@ -192,7 +203,7 @@ function slimTrack(t) {
 
 function startProject(p, { unlinked }) {
   S.project = p; S.selected = p.cuts[0]?.id ?? "summary";
-  S.hist = [snap()]; S.hidx = 0; S.qc = null; S.qcStale = false; S.delivered = null;
+  S.hist = [snap()]; S.hidx = 0; S.qc = null; S.qcStale = false; S.delivered = null; S.renders = {};
   if (unlinked) { S.links = {}; S.zip = null; }
   thumbCache.clear(); revokeAll();
   scheduleSave(true);
@@ -216,6 +227,7 @@ function afterChange() {
   if (!S.project.cuts.find(c => c.id === S.selected) && S.selected !== "summary") S.selected = S.project.cuts[0]?.id ?? "summary";
   scheduleSave();
   renderEdit();
+  syncRenders();
 }
 
 // ---------------- 自動保存（第4.4章・第6.3章） ----------------
@@ -241,6 +253,9 @@ async function doSave() {
   } catch (e) { console.error("自動保存に失敗", e); }
   saving = false;
 }
+// Q13の回答：メモリ逼迫は検出できないため、落ちやすい場面（書き出しの開始前、画面を隠すとき）で即時に保存する
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
+addEventListener("pagehide", () => flushSave());
 export const flushSave = async () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } await doSave(); };
 window.__flushSave = flushSave;
 
@@ -278,7 +293,7 @@ function renderTimeline() {
     if (linkMissing(c.id)) flags.push(`<span class="flag bad">欠落</span>`);
     else if (linkBad(c.id)) flags.push(`<span class="flag bad">不一致</span>`);
     if (QC.telopRate(c) > 14) flags.push(`<span class="flag">${QC.telopRate(c).toFixed(1)}字/秒</span>`);
-    if (c.needsRerender) flags.push(`<span class="flag">要再描画</span>`);
+    if (c.needsRerender) flags.push(renderFlag(c.id));
     d.innerHTML = `<span class="lbl">${esc(c.id)}</span>${flags.join("")}<span class="frm">${fr}f / ${QC.fmtMs(fr)}ms</span><div class="h l"></div><div class="h r"></div>`;
     thumbUrl(c.thumbnail).then(u => { if (u) d.style.backgroundImage = `url(${u})`; });
     tl.appendChild(d);
@@ -287,7 +302,7 @@ function renderTimeline() {
   const s = document.createElement("div");
   s.className = "clip summary" + (S.selected === "summary" ? " sel" : "") + (linkBad("summary") ? " missing" : "");
   s.style.width = `${Math.max(60, p.summaryScreen.durationFrames * PX_PER_FRAME)}px`;
-  s.innerHTML = `<span class="lbl">まとめ</span>${linkBad("summary") ? `<span class="flag bad">${linkMissing("summary") ? "欠落" : "不一致"}</span>` : ""}${p.summaryScreen.needsRerender ? `<span class="flag">要再描画</span>` : ""}<span class="frm">${p.summaryScreen.durationFrames}f（固定）</span>`;
+  s.innerHTML = `<span class="lbl">まとめ</span>${linkBad("summary") ? `<span class="flag bad">${linkMissing("summary") ? "欠落" : "不一致"}</span>` : ""}${p.summaryScreen.needsRerender ? renderFlag("summary") : ""}<span class="frm">${p.summaryScreen.durationFrames}f（固定）</span>`;
   s.onclick = () => select("summary");
   tl.appendChild(s);
   const total = p.cuts.reduce((a, c) => a + QC.displayFrames(c), 0) + p.summaryScreen.durationFrames;
@@ -434,7 +449,7 @@ function renderDetail() {
       ${linkBad("summary") ? `<div class="note bad">${esc(linkMissing("summary") ? S.links.summary?.missingWhat || "未リンク" : S.links.summary.paramReasons.join("／"))}</div>` : ""}
       <div class="muted" style="margin-top:6px">文面（行の追加・削除はできません）</div>
       ${s.lines.map((l, i) => `<input type="text" data-line="${i}" value="${esc(l)}">`).join("")}
-      ${s.needsRerender ? `<div class="note">文面を修正済みです。焼き込み（segmentBase からの再レンダリング）は仕様確認待ちのため未実装で、このままでは書き出せません。</div>` : ""}`;
+      ${s.needsRerender ? `<div class="note">${renderNote("summary")}</div>` : ""}`;
     d.querySelectorAll("input[data-line]").forEach(inp => {
       inp.oninput = async () => { if (editingId !== "summary") { editingId = "summary"; await preparePreview(); } updateSummaryOverlay(inp); };
       inp.onblur = () => { if (editingId) { editingId = null; preparePreview(); } };
@@ -456,7 +471,7 @@ function renderDetail() {
     <div class="row">out ${c.trimOutFrame}f（${QC.fmtMs(c.trimOutFrame)}ms）<button data-t="out,-1">−1f</button><button data-t="out,1">＋1f</button></div>
     <div class="row"><b>テロップ</b>${c.telop ? `<span class="muted">${QC.charCount(c.telop.text)}文字／${(fr / 30).toFixed(2)}秒＝${rate.toFixed(1)}文字/秒</span>${rate > 14 ? `<span class="note">14文字/秒を超えています</span>` : ""}` : ""}</div>
     ${c.telop ? `<textarea id="telopText" rows="2">${esc(c.telop.text)}</textarea>` : `<div class="muted">テロップなし（追加はClaude側の再出力で行います）</div>`}
-    ${c.needsRerender ? `<div class="note">テロップまたはズームを変更済みです。焼き込み（segmentBase からの再レンダリング）は仕様確認待ちのため未実装で、このままでは書き出せません。プレビューは近似表示です。</div>` : ""}
+    ${c.needsRerender ? `<div class="note">${renderNote(c.id)}</div>` : ""}
     <div class="row"><b>ズーム</b><label class="chk"><input type="checkbox" id="zEn" ${c.zoom.enabled ? "checked" : ""}> 有効</label></div>
     <div class="row">ズーム量 <b id="zRateV">${(c.zoom.ratePerSec * 100).toFixed(2)}%/秒</b> <span class="muted">総倍率 ${scale.toFixed(4)}（上限 ${QC.ZOOM_MAX}）</span></div>
     <input type="range" id="zRate" min="${RATE_MIN}" max="${RATE_MAX}" step="${RATE_STEP}" value="${c.zoom.ratePerSec}" ${c.zoom.enabled ? "" : "disabled"}>
@@ -518,7 +533,11 @@ let centerMode = false;
 let editingId = null; // テロップ・まとめ画面の文面を入力中のカット（入力中は segmentBase＋重ね表示）
 const urlCache = new Map(); // path -> url（現在と次のカットだけを保持）
 async function segUrl(path) {
-  if (!urlCache.has(path)) urlCache.set(path, S.zip.read(path).then(u8 => URL.createObjectURL(new Blob([u8], { type: "video/mp4" }))));
+  if (!urlCache.has(path)) {
+    const m = path.match(/^mem:([^:]+):/);
+    const src = m ? Promise.resolve(S.renders[m[1]]?.u8) : S.zip.read(path);
+    urlCache.set(path, src.then(u8 => { if (!u8) throw new Error("再レンダリング結果がありません"); return URL.createObjectURL(new Blob([u8], { type: "video/mp4" })); }));
+  }
   return urlCache.get(path);
 }
 function keepUrls(paths) {
@@ -534,11 +553,14 @@ function revokeAll() {
 
 function playlist() {
   const p = S.project, list = [];
-  for (const c of p.cuts) list.push({ id: c.id, cut: c, inF: c.trimInFrame, outF: c.trimOutFrame, useBase: c.needsRerender || editingId === c.id || (centerMode && S.selected === c.id), path: null });
-  list.push({ id: "summary", inF: 0, outF: p.summaryScreen.durationFrames, useBase: p.summaryScreen.needsRerender || editingId === "summary" });
+  for (const c of p.cuts) list.push({ id: c.id, cut: c, inF: c.trimInFrame, outF: c.trimOutFrame, nr: c.needsRerender, editing: editingId === c.id || (centerMode && S.selected === c.id), path: null });
+  list.push({ id: "summary", inF: 0, outF: p.summaryScreen.durationFrames, nr: p.summaryScreen.needsRerender, editing: editingId === "summary" });
   for (const it of list) {
+    const r = S.renders[it.id];
+    const rendered = it.nr && !it.editing && r?.status === "ok" && r.key === renderKey(it.id) && !r.reasons.length;
+    it.useBase = it.editing || (it.nr && !rendered);
     const ref = it.id === "summary" ? (it.useBase ? p.summaryScreen.segmentBase : p.summaryScreen.segmentFinal) : (it.useBase ? it.cut.segmentBase : it.cut.segmentFinal);
-    it.path = ref.path;
+    it.path = rendered ? `mem:${it.id}:${r.seq}` : ref.path;
   }
   return list;
 }
@@ -566,7 +588,7 @@ async function preparePreviewNow() {
   play.idx = idx;
   const it = list[idx];
   keepUrls([it.path, list[idx + 1]?.path].filter(Boolean));
-  $("previewMsg").textContent = !S.zip ? "セグメント未リンク" : linkMissing(it.id) ? `${it.id}：セグメントがありません` : (it.useBase ? "近似プレビュー（segmentBase＋重ね表示）" : "");
+  $("previewMsg").textContent = !S.zip ? "セグメント未リンク" : linkMissing(it.id) ? `${it.id}：セグメントがありません` : (it.useBase ? "近似プレビュー（segmentBase＋重ね表示）" : it.path.startsWith("mem:") ? "再レンダリング済み" : "");
   const ok = await loadInto(play.front, it);
   $(play.front).classList.toggle("on", ok); $(other()).classList.remove("on");
   overlaysFor(it, 0);
@@ -660,12 +682,107 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
-// ---------------- 検品・書き出し画面 ----------------
+// ---------------- 再レンダリング（第2.3章、第2.5章、第4章 操作4・5、第5章） ----------------
+// 編集の確定時と再開時に、needsRerender のカット（まとめ画面を含む）を segmentBase から再レンダリングする。
+// 結果はメモリ上だけに持つ（保存しない）。生成直後に照合1〜3を行う（第6.1章 変更13）
 let engine = null, output = null, exportLog = [];
 const coreBase = new URL("./vendor/core/", location.href).href;
+const fontUrl = new URL("./fonts/ipam.ttf", location.href).href;
+let engineChain = Promise.resolve();
+let renderSeq = 0;
+const renderLog = [];
+// ffmpeg.wasm は1つだけ使い、処理は直列に行う（再レンダリングと書き出しが同時に走らないようにする）
+function withEngine(fn) {
+  const run = engineChain.then(async () => {
+    if (!engine) engine = new Engine(coreBase);
+    await engine.load();
+    return fn(engine);
+  });
+  engineChain = run.catch(() => {});
+  return run;
+}
+export function renderKey(id) {
+  if (id === "summary") return JSON.stringify(S.project.summaryScreen.lines);
+  const c = itemOf(id); if (!c) return null;
+  const zoomOn = c.zoom.enabled && c.zoom.ratePerSec > 0;
+  // ズームの起点は trimInFrame（Q3の回答）なので、ズームが有効なカットはトリムの開始位置も焼き込み結果に影響する
+  return JSON.stringify({ telop: c.telop?.text ?? null, zoom: zoomOn ? c.zoom : null, trimIn: zoomOn ? c.trimInFrame : null });
+}
+S.renderKey = renderKey;
+const needsRender = (id) => id === "summary" ? S.project.summaryScreen.needsRerender : !!itemOf(id)?.needsRerender;
+const renderFresh = (id) => { const r = S.renders[id]; return r?.status === "ok" && r.key === renderKey(id); };
+function renderFlag(id) {
+  const r = S.renders[id], fresh = r && r.key === renderKey(id);
+  if (fresh && r.status === "ok") return r.reasons.length ? `<span class="flag bad">再描画不一致</span>` : `<span class="flag ok">再描画済</span>`;
+  if (fresh && r.status === "error") return `<span class="flag bad">再描画失敗</span>`;
+  return `<span class="flag">再描画待ち</span>`;
+}
+function renderNote(id) {
+  const r = S.renders[id], fresh = r && r.key === renderKey(id);
+  const what = id === "summary" ? "文面を修正済みです。" : "テロップまたはズームを変更済みです。";
+  if (fresh && r.status === "ok" && !r.reasons.length) return `${what}segmentBase から再レンダリングしました（${(r.ms / 1000).toFixed(1)}秒、照合1〜3一致）。この結果は保存されないため、次回の再開時にも再レンダリングします。`;
+  if (fresh && r.status === "ok") return `${what}再レンダリング結果が固定表と一致しません（${esc(r.reasons.join("／"))}）。アプリの不具合として扱い、書き出しをブロックします。`;
+  if (fresh && r.status === "error") return `${what}再レンダリングに失敗しました：${esc(r.error)}`;
+  if (!S.zip) return `${what}受け渡しZIPを読み込むと、segmentBase から再レンダリングします。プレビューは近似表示です。`;
+  return `${what}segmentBase から再レンダリングしています。完了までプレビューは近似表示です。`;
+}
+const queued = new Set();
+export function syncRenders() {
+  if (!S.project || !S.zip) return;
+  const ids = [...S.project.cuts.map(c => c.id), "summary"];
+  for (const id of ids) {
+    if (!needsRender(id) || linkMissing(id) || editingId === id || queued.has(id)) continue;
+    const r = S.renders[id];
+    if (r && r.key === renderKey(id) && r.status !== "running") continue;
+    queued.add(id);
+    withEngine((eng) => doRender(eng, id)).catch((e) => console.warn("render", e)).finally(() => {
+      queued.delete(id);
+      if (S.project) { renderTimeline(); if (S.selected === id) { renderDetail(); if (!play.playing) preparePreview(); } if (!$("screen-qc").hidden) renderQc(); }
+      syncRenders(); // 処理中に再度変更された場合
+    });
+  }
+}
+// 1件の再レンダリング（engine の直列処理の中で呼ぶ）
+async function doRender(eng, id) {
+  if (!S.project || !needsRender(id) || editingId === id) return;
+  const key = renderKey(id);
+  if (S.renders[id]?.key === key && S.renders[id].status === "ok") return S.renders[id];
+  const t0 = performance.now();
+  S.renders[id] = { status: "running", key };
+  try {
+    await eng.ensureFont(fontUrl);
+    let bytes, expect;
+    if (id === "summary") {
+      const ss = S.project.summaryScreen; expect = ss.durationFrames;
+      await eng.write("rb_in.mp4", await S.zip.read(ss.segmentBase.path));
+      bytes = await eng.rerenderSummary("rb_in.mp4", "rb_out.mp4", JSON.parse(key));
+    } else {
+      const c = itemOf(id); expect = c.segmentDurationFrames;
+      await eng.write("rb_in.mp4", await S.zip.read(c.segmentBase.path));
+      bytes = await eng.rerenderCut("rb_in.mp4", "rb_out.mp4", { telop: c.telop?.text ?? null, zoom: c.zoom, trimInFrame: c.trimInFrame });
+    }
+    await eng.del("rb_in.mp4"); await eng.del("rb_out.mp4");
+    const an = analyze(bytes);
+    const reasons = checkOne(an, S.reference);
+    if (an.v?.sampleCount !== expect) reasons.push(`フレーム数 ${an.v?.sampleCount}（segmentBase ${expect}）`);
+    const ms = performance.now() - t0;
+    renderLog.push(`[${new Date().toISOString()}] 再レンダリング ${id}：${Math.round(ms)}ms、照合1〜3 ${reasons.length ? "不一致 " + reasons.join("／") : "一致"}`);
+    if (renderKey(id) !== key) { delete S.renders[id]; return null; } // 処理中に変更された：結果は使わない
+    return S.renders[id] = { status: "ok", key, u8: bytes, seq: ++renderSeq, reasons, ms };
+  } catch (e) {
+    await eng.del("rb_in.mp4").catch(() => {});
+    if (e instanceof CancelledError) { delete S.renders[id]; engine = null; throw e; }
+    renderLog.push(`[${new Date().toISOString()}] 再レンダリング ${id}：失敗 ${e.message}`);
+    S.renders[id] = { status: "error", key, error: e.message, reasons: [] };
+    throw e;
+  }
+}
+
+// ---------------- 検品・書き出し画面 ----------------
 
 function renderQc() {
   if (!S.project) return;
+  $("chkFade").checked = S.project.project.audioJoin.boundaryCrossfade.enabled;
   const bl = QC.exportBlockers(S);
   $("blockers").textContent = bl.length ? "書き出しできません：\n・" + bl.join("\n・") : "";
   $("btnExport").disabled = bl.length > 0 || S.exporting;
@@ -711,7 +828,7 @@ function renderDeliver() {
   const why = [];
   if (S.qcStale) why.push("書き出し後に編集されています（書き出しをやり直してください）");
   if (d.hardFail.length) why.push(`ハード失敗 ${d.hardFail.length}件`);
-  if (d.pending.length) why.push(`未実施の検品 ${d.pending.length}件（仕様確認待ち）`);
+  if (d.pending.length) why.push(`未実施の検品 ${d.pending.length}件`);
   if (d.unacked.length) why.push(`未確認の警告 ${d.unacked.length}件`);
   $("deliverState").textContent = why.length ? "納品完了にできません：" + why.join("、") : "納品完了にできます";
   btn.disabled = why.length > 0;
@@ -733,6 +850,12 @@ function progress(text, frac) {
   if (frac != null) $("progBar").style.width = `${Math.round(frac * 100)}%`;
 }
 
+// Q12の回答：境界フェード（クリック音対策）は検品画面のスイッチで切り替え、プロジェクトJSONに保存する
+$("chkFade").onchange = (e) => {
+  S.project.project.audioJoin.boundaryCrossfade.enabled = e.target.checked;
+  if (S.qc) S.qcStale = true;
+  scheduleSave(); renderQc();
+};
 $("btnCancel").onclick = () => { engine?.cancel(); engine = null; };
 
 $("btnExport").onclick = () => runExport();
@@ -740,69 +863,19 @@ export async function runExport() {
   const bl = QC.exportBlockers(S); if (bl.length || S.exporting) return;
   S.exporting = true; output = null; $("outWrap").hidden = true; $("btnExport").disabled = true; $("btnCancel").hidden = false;
   $("exportResult").textContent = "";
-  exportLog = [`書き出し開始 ${new Date().toISOString()}`, `プロジェクト ${S.project.project.id}`, `音声ビットレートの指定：${AUDIO_BITRATE}bps（-b:a ${AUDIO_BITRATE}）`];
+  await flushSave(); // Q13の回答：書き出しの開始前に即時保存
   const p = S.project;
-  const steps = [];
-  const step = (s) => { steps.push(s); exportLog.push(`[${new Date().toISOString()}] ${s}`); progress(s, null); };
+  exportLog = [`書き出し開始 ${new Date().toISOString()}`, `プロジェクト ${p.project.id}`, `音声ビットレートの指定：${AUDIO_BITRATE}bps（-b:a ${AUDIO_BITRATE}）`,
+    `audio.gainDb：セグメントへ適用済みの値の記録として扱い、アプリでは適用しません（Q11の回答）。値：${p.cuts.map(c => `${c.id}=${c.audio.gainDb}`).join(" ")}`];
+  const step = (s) => { exportLog.push(`[${new Date().toISOString()}] ${s}`); progress(s, null); };
   const t0 = performance.now();
+  step(queued.size ? "再レンダリングの完了を待っています" : "ffmpeg.wasm を準備しています（初回は約31MBを取得します）");
   try {
     QC.invalidateOnExport(p.qcAcknowledgements); // 第3.3章：書き出しの再実行で失効
-    if (!engine) engine = new Engine(coreBase);
-    step("ffmpeg.wasm を準備しています（初回は約31MBを取得します）");
-    await engine.load();
-    engine.log = [];
-    engine.onProgress = (x) => { if (x >= 0 && x <= 1) $("progBar").style.width = `${Math.round(x * 100)}%`; };
-    const items = [];
-    const written = new Set();
-    let k = 0;
-    for (const c of p.cuts) items.push({ id: c.id, path: c.segmentFinal.path, inF: c.trimInFrame, outF: c.trimOutFrame, segFrames: c.segmentDurationFrames });
-    items.push({ id: "summary", path: p.summaryScreen.segmentFinal.path, inF: 0, outF: p.summaryScreen.durationFrames, segFrames: p.summaryScreen.durationFrames });
-    for (const it of items) {
-      it.file = `in_${String(k++).padStart(2, "0")}.mp4`;
-      step(`セグメントを準備中：${it.path}`);
-      await engine.write(it.file, await S.zip.read(it.path));
-      written.add(it.file);
-    }
-    // トリム再エンコード（第2.3章）と、生成直後の照合1〜3（第6.1章）
-    const trimChecks = [];
-    for (const it of items) {
-      const actual = S.links[it.id]?.files?.final?.frames ?? it.segFrames;
-      if (it.inF === 0 && it.outF === actual) continue;
-      step(`トリム再エンコード：${it.id}（${it.inF}→${it.outF}フレーム）`);
-      it.trimmedFile = `trim_${it.file}`;
-      const bytes = await engine.trimReencode(it.file, it.inF, it.outF, it.trimmedFile);
-      written.add(it.trimmedFile);
-      const an = analyze(bytes);
-      const reasons = checkOne(an, S.reference);
-      if (an.v?.sampleCount !== it.outF - it.inF) reasons.push(`フレーム数 ${an.v?.sampleCount}（指定 ${it.outF - it.inF}）`);
-      trimChecks.push({ cutId: it.id, reasons });
-      exportLog.push(`  照合1〜3：${reasons.length ? "不一致 " + reasons.join("／") : "一致"}`);
-      if (reasons.length) throw Object.assign(new Error(`アプリ内の再エンコード結果が固定表と一致しません（${it.id}：${reasons.join("／")}）。書き出しを中止しました`), { trimChecks });
-    }
-    const fade = p.project.audioJoin.boundaryCrossfade.enabled;
-    exportLog.push(`境界フェード：${fade ? "有効（各境界 フェードアウト15ms＋フェードイン15ms）" : "無効（既定）"}`);
-    const r = await engine.export({ items, fade }, "out.mp4", step);
-    step("書き出しファイルを検査しています");
-    const ins = await engine.inspect("out.mp4");
-    const bytes = await engine.read("out.mp4");
-    for (const f of [...written, "out.mp4", "list.ffconcat"]) await engine.del(f);
-    const info = mp4info(bytes);
-    const a = info.tracks.find(t => t.type === "audio");
-    const measuredKbps = a ? a.totalSampleBytes * 8 / (a.durationMs / 1000) / 1000 : null;
-    const ex = { info, bytes: bytes.length, ...ins, trimChecks, measuredKbps, loudnorm: r };
-    output = new Blob([bytes], { type: "video/mp4" });
-    exportLog.push(`書き出し完了 ${Math.round(performance.now() - t0)}ms／${bytes.length.toLocaleString()}バイト`,
-      `音声の実測平均ビットレート：${measuredKbps?.toFixed(1)}kbps（表示のみ。合否には使いません）`,
-      `loudnorm：1パス目 ${r.measured.input_i} LUFS → 2パス目 ${r.normalizationType ?? "不明"}`,
-      `デコード後の音声実長 ${ins.audioDecodedMs.toFixed(1)}ms`, "", "---- ffmpeg ログ ----", ...engine.log);
-    S.qc = { items: QC.buildQc(S, ex), ex, at: new Date().toISOString() };
-    S.qcStale = false; S.delivered = null;
-    $("exportResult").textContent = `書き出しました（${(Math.round(performance.now() - t0) / 1000).toFixed(1)}秒、${(bytes.length / 1e6).toFixed(1)}MB）。音声ビットレート：指定 ${AUDIO_BITRATE}／実測 ${measuredKbps?.toFixed(1)}kbps（表示のみ）`;
-    $("outVideo").src = URL.createObjectURL(output); $("outWrap").hidden = false;
-    progress("完了", 1);
+    await withEngine((eng) => exportWith(eng, p, step, t0));
   } catch (e) {
     output = null; // 部分ファイルは完成品として扱わない（第6.4章）
-    if (engine && !(e instanceof CancelledError)) { for (const f of ["out.mp4"]) await engine.del(f).catch(() => {}); }
+    if (engine && !(e instanceof CancelledError)) await engine.del("out.mp4").catch(() => {});
     await flushSave();
     const msg = e instanceof CancelledError ? "書き出しをキャンセルしました。途中のファイルは破棄しました。"
       : /memory|out of bounds|OOM|allocation/i.test(String(e?.message)) ? "メモリが足りず、書き出しに失敗しました。途中のファイルは破棄しました。作業は自動保存しました。"
@@ -813,7 +886,81 @@ export async function runExport() {
     if (e instanceof CancelledError) engine = null;
   }
   S.exporting = false; $("btnCancel").hidden = true;
-  scheduleSave(); renderQc();
+  scheduleSave(); renderQc(); syncRenders();
+}
+async function exportWith(eng, p, step, t0) {
+  eng.log = [];
+  eng.onProgress = (x) => { if (x >= 0 && x <= 1) $("progBar").style.width = `${Math.round(x * 100)}%`; };
+  const items = [];
+  const written = new Set();
+  let k = 0;
+  for (const c of p.cuts) items.push({ id: c.id, path: c.segmentFinal.path, inF: c.trimInFrame, outF: c.trimOutFrame, segFrames: c.segmentDurationFrames, nr: c.needsRerender });
+  items.push({ id: "summary", path: p.summaryScreen.segmentFinal.path, inF: 0, outF: p.summaryScreen.durationFrames, segFrames: p.summaryScreen.durationFrames, nr: p.summaryScreen.needsRerender });
+  // needsRerender のものは、再レンダリング結果（segmentFinal 相当）を使う。未完了・古い場合はここで再レンダリングする
+  const renderChecks = [];
+  for (const it of items) {
+    if (!it.nr) continue;
+    if (!renderFresh(it.id)) { step(`再レンダリング：${it.id}（segmentBase から）`); await doRender(eng, it.id); }
+    const r = S.renders[it.id];
+    if (!r || r.status !== "ok") throw new Error(`${it.id} の再レンダリングに失敗しました`);
+    renderChecks.push({ cutId: it.id, reasons: r.reasons });
+    exportLog.push(`  再レンダリング結果を使用：${it.id}（照合1〜3 ${r.reasons.length ? "不一致" : "一致"}）`);
+    if (r.reasons.length) throw Object.assign(new Error(`アプリ内の再エンコード結果が固定表と一致しません（${it.id}：${r.reasons.join("／")}）。書き出しを中止しました`), { trimChecks: renderChecks });
+    it.mem = r.u8;
+  }
+  step("ffmpeg.wasm の準備ができました");
+  for (const it of items) {
+    it.file = `in_${String(k++).padStart(2, "0")}.mp4`;
+    step(`セグメントを準備中：${it.mem ? `${it.id}（再レンダリング結果）` : it.path}`);
+    const u8 = it.mem ?? await S.zip.read(it.path);
+    it.bytes = u8.length;
+    await eng.write(it.file, u8);
+    written.add(it.file);
+  }
+  // トリム再エンコード（第2.3章）と、生成直後の照合1〜3（第6.1章）
+  const trimChecks = [...renderChecks];
+  for (const it of items) {
+    const actual = it.mem ? it.segFrames : (S.links[it.id]?.files?.final?.frames ?? it.segFrames);
+    if (it.inF === 0 && it.outF === actual) continue;
+    step(`トリム再エンコード：${it.id}（${it.inF}→${it.outF}フレーム）`);
+    it.trimmedFile = `trim_${it.file}`;
+    const bytes = await eng.trimReencode(it.file, it.inF, it.outF, it.trimmedFile);
+    it.bytes = bytes.length;
+    written.add(it.trimmedFile);
+    const an = analyze(bytes);
+    const reasons = checkOne(an, S.reference);
+    if (an.v?.sampleCount !== it.outF - it.inF) reasons.push(`フレーム数 ${an.v?.sampleCount}（指定 ${it.outF - it.inF}）`);
+    trimChecks.push({ cutId: it.id, reasons });
+    exportLog.push(`  照合1〜3：${reasons.length ? "不一致 " + reasons.join("／") : "一致"}`);
+    if (reasons.length) throw Object.assign(new Error(`アプリ内の再エンコード結果が固定表と一致しません（${it.id}：${reasons.join("／")}）。書き出しを中止しました`), { trimChecks });
+  }
+  const fade = p.project.audioJoin.boundaryCrossfade.enabled;
+  exportLog.push(`境界フェード：${fade ? "有効（各境界 フェードアウト15ms＋フェードイン15ms）" : "無効（既定）"}`);
+  const r = await eng.export({ items, fade }, "out.mp4", step);
+  step("書き出しファイルを検査しています");
+  const ins = await eng.inspect("out.mp4");
+  const headYavg = await eng.headLuma("out.mp4", QC.BLACK_HEAD_FRAMES);
+  const frames = []; let acc = 0;
+  for (const c of p.cuts) { const d = QC.displayFrames(c); if (QC.stillTarget(c)) frames.push(acc, acc + Math.floor(d / 2), acc + d - 1); acc += d; }
+  const grabs = frames.length ? await eng.grabGray("out.mp4", [...new Set(frames)].sort((a, b) => a - b)) : new Map();
+  const bytes = await eng.read("out.mp4");
+  for (const f of [...written, "out.mp4", "list.ffconcat"]) await eng.del(f);
+  const info = mp4info(bytes);
+  const a = info.tracks.find(t => t.type === "audio");
+  const measuredKbps = a ? a.totalSampleBytes * 8 / (a.durationMs / 1000) / 1000 : null;
+  const usedSegmentBytes = items.reduce((s, x) => s + x.bytes, 0);
+  const ex = { info, bytes: bytes.length, ...ins, headYavg, grabs, usedSegmentBytes, trimChecks, measuredKbps, loudnorm: r };
+  output = new Blob([bytes], { type: "video/mp4" });
+  exportLog.push(`書き出し完了 ${Math.round(performance.now() - t0)}ms／${bytes.length.toLocaleString()}バイト（連結に使ったセグメント合計 ${usedSegmentBytes.toLocaleString()}バイト）`,
+    `音声の実測平均ビットレート：${measuredKbps?.toFixed(1)}kbps（表示のみ。合否には使いません）`,
+    `loudnorm：1パス目 ${r.measured.input_i} LUFS → 2パス目 ${r.normalizationType ?? "不明"}`,
+    `デコード後の音声実長 ${ins.audioDecodedMs.toFixed(1)}ms`, `先頭${QC.BLACK_HEAD_FRAMES}フレームの平均輝度：${headYavg.map(v => v.toFixed(1)).join(" ")}`,
+    "", "---- 再レンダリングの記録 ----", ...renderLog, "", "---- ffmpeg ログ ----", ...eng.log);
+  S.qc = { items: QC.buildQc(S, ex), ex, at: new Date().toISOString() };
+  S.qcStale = false; S.delivered = null;
+  $("exportResult").textContent = `書き出しました（${(Math.round(performance.now() - t0) / 1000).toFixed(1)}秒、${(bytes.length / 1e6).toFixed(1)}MB）。音声ビットレート：指定 ${AUDIO_BITRATE}／実測 ${measuredKbps?.toFixed(1)}kbps（表示のみ）`;
+  $("outVideo").src = URL.createObjectURL(output); $("outWrap").hidden = false;
+  progress("完了", 1);
 }
 $("btnShareOut").onclick = async () => {
   if (!output) return;

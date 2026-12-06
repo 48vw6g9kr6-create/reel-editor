@@ -43,6 +43,21 @@ async function exportNow(pg) {
   const qc = await pg.evaluate(() => window.__app.qc && window.__app.qc.items.map(x => ({ id: x.id, checkId: x.checkId, status: x.status, hard: !!x.hard, detail: x.detail, jumpFrame: x.jumpFrame })));
   return { blocked: false, result: await pg.textContent("#exportResult"), qc, deliver: await pg.innerText("#deliverState"), deliverDisabled: await pg.isDisabled("#btnDeliver") };
 }
+// 再レンダリング（メモリ上）が全件終わるまで待つ
+async function waitRenders(pg, timeout = 300000) {
+  await pg.waitForFunction(() => {
+    const S = window.__app; if (!S.project) return true;
+    const ids = [...S.project.cuts.filter(c => c.needsRerender).map(c => c.id), ...(S.project.summaryScreen.needsRerender ? ["summary"] : [])];
+    return ids.every(id => S.renders[id] && S.renders[id].status !== "running" && S.renders[id].key === S.renderKey(id));
+  }, null, { timeout, polling: 500 });
+  return pg.evaluate(() => Object.fromEntries(Object.entries(window.__app.renders).map(([k, r]) => [k, { status: r.status, reasons: r.reasons, ms: Math.round(r.ms || 0), error: r.error }])));
+}
+// 書き出しファイルの指定フレームを縮小して取り出し、2つの画像の指定領域の差分平均を求める（ネイティブffmpeg）
+function frameRaw(file, frame, w = 270, h = 480) {
+  return execFileSync("ffmpeg", ["-v", "error", "-i", file, "-vf", `select='eq(n,${frame})',scale=${w}:${h},format=gray`, "-fps_mode", "passthrough", "-frames:v", "1", "-f", "rawvideo", "-"], { maxBuffer: 1 << 24 });
+}
+function regionDiff(a, b, w, y0, y1) { let s = 0, n = 0; for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) { s += Math.abs(a[y * w + x] - b[y * w + x]); n++; } return s / n; }
+function savePng(file, frame, out) { execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-vf", `select='eq(n,${frame})',scale=540:960`, "-fps_mode", "passthrough", "-frames:v", "1", out]); }
 const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null; // 例：ONLY=T-02,T-12
 const T = async (id, fn) => { if (ONLY && !ONLY.includes(id)) return; try { await fn(); } catch (e) { rec(id, "エラー", `テスト実行中の例外：${e.message}`); } };
 const app = (pg, f) => pg.evaluate(f);
@@ -108,11 +123,34 @@ await T("T-02", async () => {
   const c04 = await app(pg, () => window.__app.project.cuts.find(c => c.id === "c04"));
   const transform = await pg.evaluate(() => [document.querySelector("#vA").style.transformOrigin, document.querySelector("#vB").style.transformOrigin].join("|"));
   const zoomOk = c04.zoom.ratePerSec === 0.03 && Math.abs(c04.zoom.centerX - 0.3) < 0.02 && Math.abs(c04.zoom.centerY - 0.6) < 0.02;
+  const renders = await waitRenders(pg);
+  const flags = await pg.$$eval('.clip[data-id="c03"] .flag, .clip[data-id="c04"] .flag', els => els.map(e => e.textContent));
   const ex = await exportNow(pg);
-  const all = reorderOk && delOk && trimOk && telopOk && zoomOk && errors.length === 0;
-  rec("T-02", all ? "一部実施（焼き込み未実装）" : "不合格",
-    `並べ替え=${reorderOk}、削除=${delOk}、トリム=${trimOk}（out 60→${c02.trimOutFrame}、in 0→${c02.trimInFrame}）、テロップ修正=${telopOk}（DOM重ね表示に反映）、ズーム調整=${zoomOk}（${c04.zoom.ratePerSec}、中心 ${c04.zoom.centerX},${c04.zoom.centerY}、CSS transform-origin ${transform}）。コンソールエラー${errors.length}件${errors.length ? `（${errors.join(" / ")}）` : ""}。テロップとズームの焼き込み（再レンダリング）は仕様確認待ちで未実装のため、変更後は書き出しがブロックされる（${ex.blocked ? "ブロックを確認" : "ブロックされない"}）。素材は約52MBのダミー（61MB条件はiPhone実機で確認）`,
-    { order0, order1, errors, blockers: ex.blockers });
+  // 焼き込みの確認：書き出しファイルの c03・c04 の中央フレームを、受け渡しZIPの segmentFinal の同じフレームと比べる
+  const outPath = `${OUT}/T02_output.mp4`;
+  let burn = {};
+  if (!ex.blocked && /書き出しました/.test(ex.result)) {
+    const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnShareOut")]); await dl.saveAs(outPath);
+    const cuts = await app(pg, () => window.__app.project.cuts.map(c => ({ id: c.id, d: c.trimOutFrame - c.trimInFrame, inF: c.trimInFrame })));
+    let acc = 0; const pos = {}; for (const c of cuts) { pos[c.id] = { start: acc, ...c }; acc += c.d; }
+    const tmp = fs.mkdtempSync(`${OUT}/seg_`);
+    for (const id of ["c03", "c04"]) execFileSync("unzip", ["-o", "-q", `${FX}/normal.zip`, `segments/${id}_final.mp4`, "-d", tmp]);
+    const W = 270;
+    const f3 = pos.c03.start + 40, f4 = pos.c04.start + pos.c04.d - 1;
+    const o3 = frameRaw(outPath, f3), z3 = frameRaw(`${tmp}/segments/c03_final.mp4`, 40);
+    const o4 = frameRaw(outPath, f4), z4 = frameRaw(`${tmp}/segments/c04_final.mp4`, pos.c04.inF + pos.c04.d - 1);
+    const o4s = frameRaw(outPath, pos.c04.start), z4s = frameRaw(`${tmp}/segments/c04_final.mp4`, pos.c04.inF);
+    // テロップ帯（y 300〜420）とそれ以外の差、ズームの起点（倍率1.0）と終点の差を比べる。再エンコードによる差（雑音）は両方に乗る
+    burn = { telopBand: +regionDiff(o3, z3, W, 300, 420).toFixed(2), upperC03: +regionDiff(o3, z3, W, 0, 250).toFixed(2),
+      zoomStart: +regionDiff(o4s, z4s, W, 0, 280).toFixed(2), zoomEnd: +regionDiff(o4, z4, W, 0, 280).toFixed(2) };
+    savePng(outPath, f3, `${OUT}/T02_c03_telop.png`); savePng(outPath, f4, `${OUT}/T02_c04_zoom_end.png`);
+  }
+  const renderOk = ["c03", "c04"].every(id => renders[id]?.status === "ok" && !renders[id].reasons.length);
+  const burnOk = burn.telopBand > burn.upperC03 + 1 && burn.zoomEnd > burn.zoomStart + 1;
+  const all = reorderOk && delOk && trimOk && telopOk && zoomOk && errors.length === 0 && renderOk && !ex.blocked && burnOk;
+  rec("T-02", all ? "合格（PC参考）" : "不合格",
+    `並べ替え=${reorderOk}、削除=${delOk}、トリム=${trimOk}（out 60→${c02.trimOutFrame}、in 0→${c02.trimInFrame}）、テロップ修正=${telopOk}（入力中はDOM重ね表示）、ズーム調整=${zoomOk}（${c04.zoom.ratePerSec}、中心 ${c04.zoom.centerX},${c04.zoom.centerY}）。確定後の再レンダリング：c03 ${renders.c03?.status}（${renders.c03?.ms}ms、照合1〜3 ${renders.c03?.reasons?.length ? "不一致" : "一致"}）、c04 ${renders.c04?.status}（${renders.c04?.ms}ms、照合1〜3 ${renders.c04?.reasons?.length ? "不一致" : "一致"}）、タイムライン表示「${flags.join("・")}」。書き出し=${ex.blocked ? "ブロック" : ex.result}。焼き込みの確認（書き出しとZIPのsegmentFinalの差分平均）：c03 テロップ帯 ${burn.telopBand}／テロップ外 ${burn.upperC03}、c04 上部 起点 ${burn.zoomStart}／終点 ${burn.zoomEnd}（画像は T02_c03_telop.png、T02_c04_zoom_end.png）。コンソールエラー${errors.length}件${errors.length ? `（${errors.join(" / ")}）` : ""}。素材は約52MBのダミー（61MB条件はiPhone実機で確認）`,
+    { order0, order1, errors, renders, burn });
   await ctx.close();
 });
 
@@ -133,8 +171,8 @@ await T("T-03", async () => {
   rec("T-03", profOk && appProf.status === "pass" ? "合格（PC参考）" : "不合格", `アプリの照合：${appProf.status}（${appProf.detail}）。ネイティブffprobeでの照合：${JSON.stringify(native)}`, { native, errors });
   fs.writeFileSync(`${OUT}/T03_qc.json`, JSON.stringify(ex, null, 1));
   const hard = ex.qc.filter(x => x.hard && x.status === "fail"), warn = ex.qc.filter(x => !x.hard && x.status === "warn"), pend = ex.qc.filter(x => x.status === "pending");
-  rec("T-04", pend.length === 0 && hard.length === 0 && warn.length === 0 && !ex.deliverDisabled ? "合格（PC参考）" : "未達（仕様確認待ち）",
-    `検品リストは表示された。ハード失敗${hard.length}件、警告${warn.length}件、未実施${pend.length}件（${pend.map(x => x.checkId).join("、")}）。未実施の検品が残るため納品完了ボタンは押せない：「${ex.deliver}」`, { pending: pend });
+  rec("T-04", pend.length === 0 && hard.length === 0 && warn.length === 0 && !ex.deliverDisabled ? "合格（PC参考）" : "不合格",
+    `検品リスト ${ex.qc.length}項目を表示。ハード失敗${hard.length}件、警告${warn.length}件${warn.length ? `（${warn.map(x => x.checkId).join("、")}）` : ""}、未実施${pend.length}件。納品完了：「${ex.deliver}」（ボタン${ex.deliverDisabled ? "無効" : "有効"}）`, { pending: pend, warn });
   const log = fs.readFileSync(logPath, "utf-8");
   const kbps = +log.match(/実測平均ビットレート：([\d.]+)kbps/)[1];
   const av = ex.qc.find(x => x.id === "av-sync-drift");
@@ -320,7 +358,8 @@ await T("T-16", async () => {
   await loadZip(pg, "blackhead"); await pg.click("#btnStart");
   const ex = await exportNow(pg);
   const it = ex.qc.find(x => x.id === "head-black-frame");
-  rec("T-16", it.status === "fail" ? "合格（PC参考）" : "未達（仕様確認待ち）", `先頭黒フレームの判定は「${it.status}」：${it.detail}。納品完了ボタンは押せないが、理由は未実施の検品が残っているためで、黒フレームの検出によるものではない`, {});
+  const others = ex.qc.filter(x => x.status === "fail" && x.id !== "head-black-frame").length + ex.qc.filter(x => x.status === "pending").length;
+  rec("T-16", it.status === "fail" && ex.deliverDisabled ? "合格（PC参考）" : "不合格", `先頭黒フレームの判定は「${it.status}」：${it.detail}。納品完了ボタン${ex.deliverDisabled ? "無効" : "有効"}「${ex.deliver}」（黒フレーム以外のハード失敗・未実施 ${others}件）`, {});
   await ctx.close();
 });
 
@@ -349,7 +388,7 @@ await T("T-18", async () => {
     const ex = { info: { tracks: [], hasMoov: true, hasMdat: true }, bytes: 1, audioDecodedMs: 3000, silences: [], integratedLufs: -20.0 };
     return QC.buildQc(S, ex).find(x => x.id === "loudness");
   });
-  rec("T-18", out.status === "warn" ? "一部実施（検品関数の単体確認）" : "不合格", `統合ラウドネス -20.0 を与えた場合：${out.status}「${out.detail}」。アプリの書き出しは常にloudnormで-16に合わせるため、通常の操作で-20 LUFSの書き出しは作れない。実ファイルでの確認方法は要相談`, out);
+  rec("T-18", out.status === "warn" ? "合格（検品関数の単体確認。Q14の回答による試験方法）" : "不合格", `統合ラウドネス -20.0 を与えた場合：${out.status}「${out.detail}」。アプリの書き出しは常にloudnormで-16に合わせるため、試験は検品関数に値を与えて行う（Q14の回答）`, out);
   await ctx.close();
 });
 
@@ -391,9 +430,9 @@ await T("T-21", async () => {
   const { ctx, pg } = await fresh();
   await loadZip(pg, "zoomedge"); await pg.click("#btnStart");
   const ex = await exportNow(pg);
-  const it = ex.qc.filter(x => x.id === "zoom-range" && (x.checkId === "zoom-range-c08" || x.status === "pending"));
-  const hit = it.find(x => x.checkId === "zoom-range-c08");
-  rec("T-21", hit?.status === "warn" ? "合格（PC参考）" : "未達（仕様確認待ち）", `中心 (0.00, 0.00) のカット c08：${hit?.status}「${hit?.detail}」。フレームアウトの判定は未実施：「${it.find(x => x.status === "pending")?.detail}」`, {});
+  const hit = ex.qc.find(x => x.checkId === "zoom-range-c08");
+  const others = ex.qc.filter(x => x.id === "zoom-range" && x.status === "warn" && x.checkId !== "zoom-range-c08").map(x => x.checkId);
+  rec("T-21", hit?.status === "warn" && /フレームアウト/.test(hit.detail) ? "合格（PC参考）" : "不合格", `中心 (0.00, 0.00) のカット c08：${hit?.status}「${hit?.detail}」。ほかのカットのズーム警告：${others.length ? others.join("、") : "なし"}`, {});
   await ctx.close();
 });
 
@@ -410,7 +449,8 @@ await T("T-23", async () => {
   const b = await fresh();
   const r1 = await loadZip(b.pg, "v1");
   await b.ctx.close();
-  rec("T-23", "一部実施（v1変換は仕様確認待ち）", `schemaVersion 2：変換内容の表示=${conv}（「${r2.report.split("\n").find(l => l.includes("2 → 3"))}」）、保存は schemaVersion ${saved.schemaVersion}・summaryScreen.needsRerender=${saved.summaryScreen.needsRerender}、別名「${name}」で書き出し（元ファイルは変更しない）。schemaVersion 1：読み込みを止めた「${r1.report.split("\n").slice(2, 3).join("")}」`, {});
+  const v1Rejected = /読み込みを拒否しました/.test(r1.report) && /schemaVersion 1/.test(r1.report) && !r1.startVisible;
+  rec("T-23", conv && saved.schemaVersion === 3 && saved.summaryScreen.needsRerender === false && v1Rejected ? "合格（PC参考。v1は拒否：Q10の回答）" : "不合格", `schemaVersion 2：変換内容の表示=${conv}（「${r2.report.split("\n").find(l => l.includes("2 → 3"))}」）、保存は schemaVersion ${saved.schemaVersion}・summaryScreen.needsRerender=${saved.summaryScreen.needsRerender}、別名「${name}」で書き出し（元ファイルは変更しない）。schemaVersion 1：拒否=${v1Rejected}「${r1.report.split("\n").slice(2, 3).join("")}」`, {});
 });
 
 // ---------- T-27 ----------
@@ -422,9 +462,13 @@ await T("T-27", async () => {
   await pg.click('#qcList button[data-ack="telop-rate-c02"]');
   const acked = await app(pg, () => window.__app.project.qcAcknowledgements.map(a => ({ ...a })));
   await pg.click('.tab[data-screen="edit"]'); await pg.click('.clip[data-id="c02"]');
-  await pg.fill("#telopText", "にんにくを潰して刻む"); await pg.click("#detail h3");
+  // 修正後も14文字/秒を超える文（表示2.0秒で29文字以上）にする
+  await pg.fill("#telopText", "にんにくを包丁の腹でしっかり潰してから細かく刻んで香りを引き出していく"); await pg.click("#detail h3");
   const afterEdit = await app(pg, () => window.__app.project.qcAcknowledgements.map(a => ({ ...a })));
+  await waitRenders(pg);
   const ex2 = await exportNow(pg);
+  const again = ex2.qc?.find(x => x.checkId === "telop-rate-c02");
+  const againUnacked = again?.status === "warn" && await pg.$('#qcList button[data-ack="telop-rate-c02"]') !== null;
   await ctx.close();
   // 後半：silence-range の確認済みを、書き出しの再実行で失効させる
   const b = await fresh();
@@ -438,10 +482,10 @@ await T("T-27", async () => {
   await b.ctx.close();
   const inv1 = afterEdit.find(a => a.checkId === "telop-rate-c02");
   const inv2 = acks2.find(a => a.checkId === sil.checkId);
-  const part1 = !!inv1?.invalidatedAt && /テロップ文の修正/.test(inv1.invalidatedReason);
+  const part1 = !!inv1?.invalidatedAt && /テロップ文の修正/.test(inv1.invalidatedReason) && !ex2.blocked && againUnacked;
   const part2 = !!inv2?.invalidatedAt && /書き出しの再実行/.test(inv2.invalidatedReason) && unackedAgain;
-  rec("T-27", part1 && part2 ? "一部実施（テロップ修正後の再書き出しは焼き込み未実装）" : "不合格",
-    `テロップ修正で telop-rate-c02 の記録が失効=${part1}（invalidatedAt ${inv1?.invalidatedAt}、理由「${inv1?.invalidatedReason}」、記録は削除されず残る）。修正後の再書き出しは、焼き込み未実装のためブロックされる（${ex2.blocked}）。silence-range（${sil.checkId}）を確認済みにして書き出しを再実行→失効=${part2}、警告は再び未確認として表示=${unackedAgain}`, { acked, afterEdit, acks2 });
+  rec("T-27", part1 && part2 ? "合格（PC参考）" : "不合格",
+    `テロップ修正で telop-rate-c02 の記録が失効（invalidatedAt ${inv1?.invalidatedAt}、理由「${inv1?.invalidatedReason}」、記録は削除されず残る）。修正後の再書き出し=${ex2.blocked ? "ブロック" : "実行"}、telop-rate-c02 が再び未確認の警告として表示=${againUnacked}（${again?.detail}）。silence-range（${sil.checkId}）を確認済みにして書き出しを再実行→失効=${part2}、警告は再び未確認として表示=${unackedAgain}`, { acked, afterEdit, acks2 });
 });
 
 // ---------- 追加の確認：音声不足（apad）／速度1.5倍超 ----------
@@ -462,13 +506,105 @@ await T("追加-speed", async () => {
   await ctx.close();
 });
 
+// ---------- 追加の確認（確認事項の回答 Q4〜Q15 の実装） ----------
+await T("追加-静止", async () => {
+  const { ctx, pg } = await fresh();
+  await loadZip(pg, "still"); await pg.click("#btnStart");
+  const ex = await exportNow(pg);
+  const st = ex.qc.filter(x => x.id === "still-cut");
+  const hit = st.find(x => x.checkId === "still-cut-c13");
+  const ok = hit?.status === "warn" && st.filter(x => x.status === "warn").length === 1;
+  rec("追加-静止", ok ? "確認済み" : "不合格", `c13（2.7秒、動きなし）：${hit?.status}「${hit?.detail}」。判定対象 ${st.length}件、警告 ${st.filter(x => x.status === "warn").length}件（Q6）`, { st });
+  await ctx.close();
+});
+await T("追加-タグ", async () => {
+  const { ctx, pg } = await fresh();
+  await loadZip(pg, "tagmismatch"); await pg.click("#btnStart");
+  const ex = await exportNow(pg);
+  const tg = ex.qc.filter(x => x.id === "telop-tag-match");
+  const hit = tg.find(x => x.checkId === "telop-tag-match-c03");
+  const ok = hit?.status === "warn" && tg.filter(x => x.status === "warn").length === 1;
+  rec("追加-タグ", ok ? "確認済み" : "不合格", `c03 のテロップをタグを含まない文に変えたJSON：${hit?.status}「${hit?.detail}」。警告 ${tg.filter(x => x.status === "warn").length}件／判定 ${tg.length}件（Q8）`, {});
+  await ctx.close();
+});
+await T("追加-尺", async () => {
+  const { ctx, pg } = await fresh();
+  const r = await loadZip(pg, "framemismatch");
+  const proj = await app(pg, () => window.__app.project);
+  const ok = /読み込みを止めました/.test(r.report) && /c01_final\.mp4 のフレーム数は 66/.test(r.report) && !r.startVisible && proj === null;
+  rec("追加-尺", ok ? "確認済み" : "不合格", `segmentDurationFrames を70に書き換えたJSON（実ファイル66）：停止=${ok}「${r.report.split("\n").slice(2, 3).join("")}」（Q15）`, {});
+  await ctx.close();
+});
+await T("追加-gainDb", async () => {
+  const { ctx, pg } = await fresh();
+  await loadZip(pg, "gain"); await pg.click("#btnStart");
+  const ex = await exportNow(pg);
+  const [dl] = ex.blocked ? [null] : await Promise.all([pg.waitForEvent("download"), pg.click("#btnSaveLog")]);
+  const log = dl ? fs.readFileSync(await dl.path(), "utf-8") : "";
+  const ok = !ex.blocked && /c01=3/.test(log) && /アプリでは適用しません/.test(log);
+  rec("追加-gainDb", ok ? "確認済み" : "不合格", `c01 の gainDb=3：書き出し=${ex.blocked ? "ブロック" : "実行"}、書き出しログに記録のみ=${/アプリでは適用しません/.test(log)}（Q11）`, {});
+  await ctx.close();
+});
+await T("追加-フェード", async () => {
+  const { ctx, pg } = await fresh();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  await pg.click('.tab[data-screen="qc"]'); await pg.check("#chkFade");
+  const saved = await app(pg, () => window.__app.project.project.audioJoin.boundaryCrossfade.enabled);
+  const ex = await exportNow(pg);
+  const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnSaveLog")]);
+  const log = fs.readFileSync(await dl.path(), "utf-8");
+  const ok = saved === true && /境界フェード：有効/.test(log) && /afade=t=out/.test(log) && !ex.blocked;
+  rec("追加-フェード", ok ? "確認済み" : "不合格", `検品画面のスイッチでオン→ project.audioJoin.boundaryCrossfade.enabled=${saved}、書き出しログ「境界フェード：有効」=${/境界フェード：有効/.test(log)}、afade 使用=${/afade=t=out/.test(log)}（Q12）`, {});
+  await ctx.close();
+});
+await T("追加-即時保存", async () => {
+  const { ctx, pg } = await fresh();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  await app(pg, () => window.__flushSave());
+  await pg.waitForTimeout(300);
+  await pg.click('.clip[data-id="c02"]'); await pg.fill("#telopText", "にんにくを軽く潰す"); await pg.click("#detail h3");
+  // 5秒の間引きを待たずに、画面を隠す通知だけで保存されるか
+  await pg.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  await pg.waitForTimeout(800);
+  const latest = await pg.evaluate(async () => {
+    const db = await new Promise(r => { const q = indexedDB.open("reel-editor", 1); q.onsuccess = () => r(q.result); });
+    const all = await new Promise(r => { const q = db.transaction("generations").objectStore("generations").getAll(); q.onsuccess = () => r(q.result); });
+    const g = all.sort((a, b) => b.seq - a.seq)[0]; return g.snapshot.project.cuts.find(c => c.id === "c02").telop.text;
+  });
+  rec("追加-即時保存", latest === "にんにくを軽く潰す" ? "確認済み" : "不合格", `テロップ修正の直後（5秒の間引きの途中）に画面を隠す通知を送ると、最新の世代に修正が保存された=${latest === "にんにくを軽く潰す"}（Q13）`, {});
+  await ctx.close();
+});
+await T("追加-再開", async () => {
+  // テロップとまとめ画面を修正→プロジェクトJSONを保存→新しいページでZIP＋JSONを開く→needsRerender のものが再レンダリングされる
+  const { ctx, pg } = await fresh();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  await pg.click('.clip[data-id="c05"]'); await pg.fill("#telopText", "タコを入れて混ぜる"); await pg.click("#detail h3");
+  await pg.click(".clip.summary"); await pg.fill('input[data-line="2"]', "合計 380円（1人前）"); await pg.click("#detail h3");
+  const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnSaveJson")]);
+  const jsonPath = `${OUT}/resume_project.json`; await dl.saveAs(jsonPath);
+  await ctx.close();
+  const saved = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
+  const b = await fresh();
+  await loadZip(b.pg, "normal");
+  await b.pg.setInputFiles("#inJson", jsonPath);
+  await b.pg.waitForFunction(() => window.__app.project?.cuts.find(c => c.id === "c05")?.needsRerender, null, { timeout: 120000 });
+  const renders = await waitRenders(b.pg);
+  const report = await b.pg.innerText("#report");
+  await b.pg.click("#btnStart");
+  const ex = await exportNow(b.pg);
+  await b.ctx.close();
+  const ok = saved.cuts.find(c => c.id === "c05").needsRerender === true && saved.summaryScreen.needsRerender === true &&
+    renders.c05?.status === "ok" && renders.summary?.status === "ok" && !renders.c05.reasons.length && !renders.summary.reasons.length && !ex.blocked && /書き出しました/.test(ex.result);
+  rec("追加-再開", ok ? "確認済み" : "不合格", `保存したJSON：c05.needsRerender=${saved.cuts.find(c => c.id === "c05").needsRerender}、summaryScreen.needsRerender=${saved.summaryScreen.needsRerender}。ZIP＋JSONで再開→再レンダリング：c05 ${renders.c05?.status}（${renders.c05?.ms}ms）、まとめ画面 ${renders.summary?.status}（${renders.summary?.ms}ms）、照合1〜3一致。書き出し=${ex.result ?? "ブロック"}。検証レポート「${report.split("\n").find(l => l.includes("再レンダリング")) ?? ""}」`, { renders });
+});
+
 for (const id of ["T-06", "T-22", "T-24", "T-25"]) {
   if (ONLY && !ONLY.includes(id)) continue;
   rec(id, "未実施（iPhone実機・実素材が必要）", {
     "T-06": "回転メタデータ付きMOV由来のセグメントが必要（実素材）。アプリ側の読み込み時の向きの照合（tkhd行列）は実装済み",
-    "T-22": "iPhone実機で30分連続編集が必要。メモリ逼迫の検出は未実装（仕様確認待ち）",
+    "T-22": "iPhone実機で30分連続編集が必要。メモリ逼迫の代替（書き出し開始前と画面を隠すときの即時保存：Q13の回答）は実装済みで、PCでの確認は「追加-即時保存」",
     "T-24": "実素材の受け渡しZIPが必要（loudnormのdynamic切り替えの確認）",
-    "T-25": "実素材の書き出しを本人が耳で確認する。境界フェードの有効化の操作経路は仕様確認待ち",
+    "T-25": "実素材の書き出しを本人が耳で確認する。境界フェードは検品画面のスイッチで有効化できる（Q12の回答。PCでの確認は「追加-フェード」）",
   }[id]);
 }
 
