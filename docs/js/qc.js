@@ -33,7 +33,17 @@ export const stillTarget = (c) => displayFrames(c) / 30 > STILL_MIN_SEC && !(c.z
 export const fmtMs = (f) => Math.round(f * 1000 / 30);
 export const charCount = (s) => Array.from(s.replace(/\r?\n/g, "")).length; // コードポイント単位（サロゲートペアは1文字）。改行（Q16）は数えない
 export const displayFrames = (c) => c.trimOutFrame - c.trimInFrame;
-export const telopRate = (c) => c.telop ? charCount(c.telop.text) / (displayFrames(c) / 30) : 0;
+// v1.4 変更17：テロップの判定は帯基準（帯の表示秒数＝(endFrame−startFrame)÷30。カットの尺は使わない）
+export const bandFrames = (b) => b.endFrame - b.startFrame;
+export const telopRate = (b) => charCount(b.text) / (bandFrames(b) / 30);
+export const BAND_SHORT = 42; // 1.4秒未満は警告色（v1.4 変更15）
+export const bandWarn = (b) => telopRate(b) > 14 || bandFrames(b) < BAND_SHORT;
+// 帯が重なるカット（1フレームでも重なれば対象）
+export function cutsUnder(cuts, b) {
+  let a = 0; const out = [];
+  for (const c of cuts) { const d = displayFrames(c); if (b.startFrame < a + d && b.endFrame > a) out.push({ cut: c, start: a, end: a + d }); a += d; }
+  return out;
+}
 export const totalScale = (rate, frames) => 1 + rate * frames / 30;
 
 // 確認済み記録：有効（invalidatedAt を持たない）な記録があるか
@@ -46,14 +56,19 @@ export function invalidate(acks, pred, reason, now = new Date().toISOString()) {
   return n;
 }
 export const INVALIDATE_ON = {
-  telop: ["telop-rate", "telop-tag-match"],
-  trim: ["telop-rate", "telop-tag-match", "zoom-range", "still-cut"],
+  trim: ["zoom-range", "still-cut"],
   zoom: ["zoom-range", "still-cut"],
 };
 export function invalidateCut(acks, cutId, kind) {
   const ids = INVALIDATE_ON[kind].map(x => `${x}-${cutId}`);
-  const reason = { telop: "テロップ文の修正", trim: "トリムの変更", zoom: "ズームの変更" }[kind];
+  const reason = { trim: "トリムの変更", zoom: "ズームの変更" }[kind];
   return invalidate(acks, (id) => ids.includes(id), `${reason}（カット ${cutId}）`);
+}
+// 帯に紐づく記録（telop-rate、telop-tag-match）の失効。kind：text（文の修正）／move（移動）／resize（伸縮）／add（追加）／delete（削除）。delete の理由は「帯の削除」（変更19）
+export function invalidateBand(acks, bandId, kind) {
+  const ids = [`telop-rate-${bandId}`, `telop-tag-match-${bandId}`];
+  const reason = { text: "テロップ文の修正", move: "帯の移動", resize: "帯の伸縮", add: "帯の追加", delete: "帯の削除" }[kind];
+  return invalidate(acks, (id) => ids.includes(id), kind === "delete" ? reason : `${reason}（帯 ${bandId}）`);
 }
 export function invalidateOnExport(acks) {
   return invalidate(acks, (id) => id === "loudness" || id === "total-duration" || /^silence-range-f\d+$/.test(id), "書き出しの再実行");
@@ -165,21 +180,24 @@ export function buildQc(state, ex) {
   const lufs = ex.integratedLufs;
   add({ id: "loudness", checkId: "loudness", status: Math.abs(lufs + 16) > 1 ? "warn" : "pass",
     detail: `統合ラウドネス ${lufs.toFixed(2)} LUFS（基準：-16 ±1 LUFS。書き出し原本で測定）` });
-  for (const c of p.cuts) {
-    if (!c.telop) continue;
-    const n = charCount(c.telop.text), sec = displayFrames(c) / 30, rate = n / sec;
+  const bands = [...(p.telopBands || [])].sort((a, b) => a.startFrame - b.startFrame);
+  for (const b of bands) {
+    const n = charCount(b.text), sec = bandFrames(b) / 30, rate = n / sec;
     const why = [];
     if (rate > 14) why.push("14文字/秒を超えています");
-    if (sec < TELOP_SEC_MIN - 1e-9 || sec > TELOP_SEC_MAX + 1e-9) why.push(`表示秒数が目安（${TELOP_SEC_MIN}〜${TELOP_SEC_MAX}秒）の外です`);
-    add({ id: "telop-rate", checkId: `telop-rate-${c.id}`, cutId: c.id, status: why.length ? "warn" : "pass",
-      detail: `${c.id}：${n}文字 ÷ ${sec.toFixed(2)}秒 ＝ ${rate.toFixed(1)}文字/秒（基準：14文字/秒以下、テロップ1件の表示 ${TELOP_SEC_MIN}〜${TELOP_SEC_MAX}秒）${why.length ? "。" + why.join("、") : ""}` });
+    if (sec < TELOP_SEC_MIN - 1e-9 || sec > TELOP_SEC_MAX + 1e-9) why.push(`帯の表示秒数が目安（${TELOP_SEC_MIN}〜${TELOP_SEC_MAX}秒）の外です`);
+    add({ id: "telop-rate", checkId: `telop-rate-${b.id}`, bandId: b.id, status: why.length ? "warn" : "pass", jumpFrame: why.length ? b.startFrame : undefined,
+      detail: `帯 ${b.id}（${b.startFrame}〜${b.endFrame}f）：${n}文字 ÷ ${sec.toFixed(2)}秒 ＝ ${rate.toFixed(1)}文字/秒（基準：14文字/秒以下、帯1件の表示 ${TELOP_SEC_MIN}〜${TELOP_SEC_MAX}秒。カットの尺では判定しません）${why.length ? "。" + why.join("、") : ""}` });
   }
-  for (const c of p.cuts) {
-    if (!c.telop) continue;
-    if (!c.tags.length) { add({ id: "telop-tag-match", checkId: `telop-tag-match-${c.id}`, cutId: c.id, status: "pass", detail: `${c.id}：タグがないため判定の対象外です` }); continue; }
-    const hit = c.tags.filter(t => t && c.telop.text.includes(t));
-    add({ id: "telop-tag-match", checkId: `telop-tag-match-${c.id}`, cutId: c.id, status: hit.length ? "pass" : "warn",
-      detail: `${c.id}：テロップ「${c.telop.text}」／タグ ${c.tags.join("・")}。${hit.length ? `一致：${hit.join("・")}` : "タグが1つもテロップに含まれていません（映像と合っているか確認してください）"}` });
+  // Q20の回答：帯が重なるカットごとに照合する
+  for (const b of bands) {
+    const under = cutsUnder(p.cuts, b).filter(x => x.cut.tags.length);
+    if (!under.length) { add({ id: "telop-tag-match", checkId: `telop-tag-match-${b.id}`, bandId: b.id, status: "pass", detail: `帯 ${b.id}：重なるカットにタグがないため判定の対象外です` }); continue; }
+    const res = under.map(x => ({ id: x.cut.id, tags: x.cut.tags, hit: x.cut.tags.filter(t => t && b.text.includes(t)), start: Math.max(x.start, b.startFrame) }));
+    const bad = res.filter(r => !r.hit.length);
+    add({ id: "telop-tag-match", checkId: `telop-tag-match-${b.id}`, bandId: b.id, status: bad.length ? "warn" : "pass", jumpFrame: bad.length ? bad[0].start : undefined,
+      detail: `帯 ${b.id}「${b.text}」：` + res.map(r => `${r.id}（タグ ${r.tags.join("・")}）${r.hit.length ? `一致：${r.hit.join("・")}` : "不一致"}`).join("／") +
+        (bad.length ? `。帯の文が ${bad.map(r => r.id).join("、")} の映像と合っていない可能性があります（確認してください）` : "") });
   }
   for (const c of p.cuts) {
     if (!c.zoom.enabled) continue;

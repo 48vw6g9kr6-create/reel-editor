@@ -49,7 +49,7 @@ button.danger { background: #3a1513; border-color: var(--bad); color: #ffb4ae; }
 .note.bad { color: var(--bad); }
 .timelinewrap { position: relative; min-width: 0; }
 .tlinfo { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-.timeline { display: flex; gap: 3px; overflow-x: auto; padding: 6px 2px 10px; -webkit-overflow-scrolling: touch; touch-action: pan-x; user-select: none; -webkit-user-select: none; }
+.timeline { display: block; overflow-x: auto; padding: 6px 2px 10px; -webkit-overflow-scrolling: touch; touch-action: pan-x; user-select: none; -webkit-user-select: none; }
 .clip { position: relative; flex: none; height: 92px; border-radius: 6px; background: #333 center/cover no-repeat; border: 2px solid #555; overflow: hidden; -webkit-touch-callout: none; }
 .clip.sel { border-color: var(--accent); }
 .clip.missing { border-color: var(--bad); border-style: dashed; }
@@ -64,6 +64,16 @@ button.danger { background: #3a1513; border-color: var(--bad); color: #ffb4ae; }
 .clip .h { position: absolute; top: 0; bottom: 0; width: 18px; background: rgba(255,255,255,.25); touch-action: none; }
 .clip .h.l { left: 0; } .clip .h.r { right: 0; }
 .clip .h::after { content: ""; position: absolute; top: 30%; bottom: 30%; left: 7px; width: 3px; background: #fff; border-radius: 2px; }
+.tlinner { position: relative; width: max-content; }
+.cliprow { display: flex; }
+.lane { position: relative; height: 40px; margin-bottom: 4px; background: #1a1a1a; border-radius: 6px; min-width: 100%; }
+.band { position: absolute; top: 3px; height: 34px; background: #234a7a; border: 2px solid #4b84c4; border-radius: 6px; overflow: hidden; touch-action: none; cursor: grab; -webkit-touch-callout: none; }
+.band.sel { border-color: #fff; }
+.band.warn { background: #6b4a0b; border-color: var(--warn); }
+.band.pending { border-style: dashed; opacity: .8; }
+.band .bt { position: absolute; left: 12px; right: 12px; top: 6px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.band .bh { position: absolute; top: 0; bottom: 0; width: 10px; background: rgba(255,255,255,.3); touch-action: none; cursor: ew-resize; }
+.band .bh.l { left: 0; } .band .bh.r { right: 0; }
 .dropmark { flex: none; width: 4px; height: 92px; background: var(--accent); border-radius: 2px; }
 .tooltip { position: absolute; top: -6px; left: 50%; transform: translate(-50%, -100%); background: #fff; color: #000; font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 5; }
 .blockers { font-size: 13px; color: #ffb4ae; white-space: pre-wrap; margin-bottom: 8px; }

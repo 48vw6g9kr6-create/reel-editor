@@ -58,9 +58,12 @@ export class Engine {
       const zexpr = `1+${z.ratePerSec}*max(0,on-${opt.trimInFrame})/30`;
       vf.push(`zoompan=z='${zexpr}':x='min(max(iw*${z.centerX}-iw/zoom/2,0),iw-iw/zoom)':y='min(max(ih*${z.centerY}-ih/zoom/2,0),ih-ih/zoom)':d=1:s=1080x1920:fps=30`);
     }
-    if (opt.telop) {
-      await this.write("telop.txt", new TextEncoder().encode(opt.telop));
-      vf.push("drawtext=fontfile=/ipam.ttf:textfile=/telop.txt:expansion=none:fontsize=72:fontcolor=white:borderw=5:bordercolor=black:line_spacing=24:x=64:y=h-th-320");
+    // v1.4：テロップ帯。bands は [{text, s, e}]（セグメントのフレーム番号。[s, e) の間だけ表示）。ズームの後に重ねる
+    const bands = opt.bands || [];
+    for (let i = 0; i < bands.length; i++) {
+      const t = bands[i];
+      await this.write(`telop${i}.txt`, new TextEncoder().encode(t.text));
+      vf.push(`drawtext=fontfile=/ipam.ttf:textfile=/telop${i}.txt:expansion=none:fontsize=72:fontcolor=white:borderw=5:bordercolor=black:line_spacing=24:x=64:y=h-th-320:enable='between(n,${t.s},${t.e - 1})'`);
     }
     return this.rerender(src, dst, vf);
   }

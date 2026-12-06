@@ -1,6 +1,6 @@
-// リール仕上げエディタ 本体（仕様書 v1.2：v1.1＋変更1〜13）
+// リール仕上げエディタ 本体（仕様書 v1.4：v1.3統合版＋変更14〜19）
 import { openZip } from "./zipread.js";
-import { loadProjectJson, serializeProject } from "./schema.js";
+import { loadProjectJson, serializeProject, cutSpans } from "./schema.js";
 import { analyze, checkAll, checkOne, rotationOk, sha256hex } from "./verify.js";
 import { Engine, CancelledError, AUDIO_BITRATE } from "./engine.js";
 import { mp4info } from "./mp4.js";
@@ -17,7 +17,7 @@ const RATE_MIN = 0, RATE_MAX = 0.05, RATE_STEP = 0.005;
 // ---------------- 状態 ----------------
 const S = {
   zip: null, zipName: null,
-  project: null,           // 作業中のプロジェクト（schemaVersion 3）
+  project: null,           // 作業中のプロジェクト（schemaVersion 4）
   pending: null,           // ZIPへ適用待ちのプロジェクト（保存済みJSON・下書き由来）
   pendingSource: null,
   links: {},               // id -> { missing, missingWhat, paramReasons, fp:[], warnings:[], files:{final, base} }
@@ -32,6 +32,10 @@ const S = {
   conversions: [],
   renders: {},             // id -> { status: running|ok|error, key, u8, seq, reasons[], error, ms }（再レンダリング結果。メモリ上だけに持ち、保存しない：第2.5章）
   renderKey: null,
+  selBand: null,           // 選択中のテロップ帯のID（v1.4 操作4）
+  pendingBand: null,       // 追加中の帯（文の確定前。空のまま確定したら作らない：変更19）
+  baseline: null,          // 受け渡しZIPの project.json での帯の掛かり方（cutId -> {trimIn, trimOut, iv}）。segmentFinal はこの状態で焼き込まれている（Q18）
+  seekTl: null,            // 停止中のプレビューで表示するタイムライン上のフレーム（帯の選択時）
 };
 window.__app = S; // 開発時の動作確認用
 
@@ -111,7 +115,7 @@ function showReport({ errors = [], conversions = [], warnings = [], infos = [], 
   }
   h += `<ul class="rep">${li("ok", "欠落・未知の項目はありません")}`;
   for (const c of conversions) h += li("warn", `変換：${esc(c)}`);
-  if (conversions.length) h += li("warn", "変換前の元ファイルは変更していません。保存は schemaVersion 3 で、別名のファイルとして書き出します");
+  if (conversions.length) h += li("warn", "変換前の元ファイルは変更していません。保存は schemaVersion 4 で、別名のファイルとして書き出します");
   if (unlinked) h += li("bad", "セグメント未リンクです。受け渡しZIPを読み込んでください");
   for (const b of blocks) h += li("bad", esc(b));
   for (const w of warnings) h += li("warn", esc(w));
@@ -184,6 +188,7 @@ async function linkProject(proj, conversions, source) {
   }
   for (const c of proj.cuts) { const t = c.thumbnail; if (!zip.has(t)) warnings.push(`サムネイルがありません：${t}`); }
   S.links = links;
+  S.baseline = await zipBaseline(zip);
   $("zipStatus").textContent = `照合が終わりました（${refs.length}ファイル）`;
   const keepState = S.project && S.project.project.id === proj.project.id && S.project === proj;
   if (!keepState) startProject(structuredClone(proj), {});
@@ -194,6 +199,40 @@ async function linkProject(proj, conversions, source) {
   renderTimeline();
   syncRenders();
 }
+// 受け渡しZIPの project.json（v4へ変換したもの）での、各カットへの帯の掛かり方（Q18）。
+// segmentFinal はこの状態で焼き込まれているため、これと違うカットだけを再レンダリングする
+async function zipBaseline(zip) {
+  try {
+    const r = loadProjectJson(new TextDecoder().decode(await zip.read("project.json")));
+    if (!r.ok) return null;
+    const m = new Map(), { spans } = cutSpans(r.project.cuts);
+    for (const c of r.project.cuts) m.set(c.id, { trimIn: c.trimInFrame, trimOut: c.trimOutFrame, iv: JSON.stringify(intervalsOf(c, spans.get(c.id), r.project.telopBands)) });
+    return m;
+  } catch { return null; }
+}
+// カットに掛かる帯の区間（セグメントのフレーム番号。表示区間で切り詰める）。[{text, s, e}]
+export function intervalsOf(c, sp, bands) {
+  const out = [];
+  for (const b of bands) {
+    const s = Math.max(b.startFrame, sp.start), e = Math.min(b.endFrame, sp.end);
+    if (s < e) out.push({ text: b.text, s: c.trimInFrame + s - sp.start, e: c.trimInFrame + e - sp.start });
+  }
+  return out.sort((a, b) => a.s - b.s);
+}
+const spansNow = () => cutSpans(S.project.cuts);
+function curIntervals(c) { const sp = spansNow().spans.get(c.id); return sp ? intervalsOf(c, sp, S.project.telopBands) : []; }
+// Q18の回答：帯の掛かり方が受け渡し時と変わったカットは再レンダリングする（帯が外れたカットを含む）。
+// トリムを変えたカットは、帯が掛かっている（または受け渡し時に掛かっていた）場合、焼き込み位置がずれるため再レンダリングする
+export function bandNeed(c) {
+  if (!S.baseline) return !!S.zip; // 受け渡し時の状態が分からない場合は、安全側（再レンダリング）に倒す
+  const b0 = S.baseline.get(c.id); if (!b0) return true;
+  const cur = JSON.stringify(curIntervals(c));
+  const trimChanged = b0.trimIn !== c.trimInFrame || b0.trimOut !== c.trimOutFrame;
+  if (trimChanged && (cur !== "[]" || b0.iv !== "[]")) return true;
+  return cur !== b0.iv;
+}
+S.bandNeed = (id) => bandNeed(itemOf(id));
+
 // 照合用に必要な値だけを残す（サンプル表などを保持しない）
 function slimTrack(t) {
   if (!t) return null;
@@ -202,7 +241,8 @@ function slimTrack(t) {
 }
 
 function startProject(p, { unlinked }) {
-  S.project = p; S.selected = p.cuts[0]?.id ?? "summary";
+  S.project = p; S.selected = p.cuts[0]?.id ?? "summary"; S.selBand = null; S.pendingBand = null; S.seekTl = null;
+  if (unlinked) S.baseline = null;
   S.hist = [snap()]; S.hidx = 0; S.qc = null; S.qcStale = false; S.delivered = null; S.renders = {};
   if (unlinked) { S.links = {}; S.zip = null; }
   thumbCache.clear(); revokeAll();
@@ -210,8 +250,10 @@ function startProject(p, { unlinked }) {
 }
 
 // ---------------- 履歴（第4.4章：スナップショット方式、最大100手） ----------------
-const snap = () => JSON.stringify({ cuts: S.project.cuts, summaryScreen: S.project.summaryScreen });
+const snap = () => JSON.stringify({ cuts: S.project.cuts, summaryScreen: S.project.summaryScreen, telopBands: S.project.telopBands });
 function commit() {
+  // 帯の掛かり方が受け渡し時と変わったカットに needsRerender を立てる（再開時の復元にも使う）
+  if (S.baseline) for (const c of S.project.cuts) if (!c.needsRerender && bandNeed(c)) c.needsRerender = true;
   const s = snap();
   if (S.hist[S.hidx] === s) return;
   S.hist = S.hist.slice(0, S.hidx + 1); S.hist.push(s);
@@ -219,11 +261,12 @@ function commit() {
   S.hidx = S.hist.length - 1;
   afterChange();
 }
-function restoreSnap(s) { const o = JSON.parse(s); S.project.cuts = o.cuts; S.project.summaryScreen = o.summaryScreen; }
-$("btnUndo").onclick = () => { if (S.hidx > 0) { S.hidx--; restoreSnap(S.hist[S.hidx]); afterChange(); } };
-$("btnRedo").onclick = () => { if (S.hidx < S.hist.length - 1) { S.hidx++; restoreSnap(S.hist[S.hidx]); afterChange(); } };
+function restoreSnap(s) { const o = JSON.parse(s); S.project.cuts = o.cuts; S.project.summaryScreen = o.summaryScreen; S.project.telopBands = o.telopBands; }
+$("btnUndo").onclick = () => { S.pendingBand = null; if (S.hidx > 0) { S.hidx--; restoreSnap(S.hist[S.hidx]); afterChange(); } };
+$("btnRedo").onclick = () => { S.pendingBand = null; if (S.hidx < S.hist.length - 1) { S.hidx++; restoreSnap(S.hist[S.hidx]); afterChange(); } };
 function afterChange() {
   if (S.qc) S.qcStale = true;
+  if (S.selBand && !bandOf(S.selBand)) S.selBand = null;
   if (!S.project.cuts.find(c => c.id === S.selected) && S.selected !== "summary") S.selected = S.project.cuts[0]?.id ?? "summary";
   scheduleSave();
   renderEdit();
@@ -260,7 +303,10 @@ export const flushSave = async () => { if (saveTimer) { clearTimeout(saveTimer);
 window.__flushSave = flushSave;
 
 // ---------------- 編集画面 ----------------
-const PX_PER_FRAME = 1.6;
+// v1.4：帯はタイムライン座標で動かすため、カットの幅はフレーム数に比例させる（最小幅は設けない）
+const PX_PER_FRAME = 3;
+S.PX = PX_PER_FRAME;
+const bandOf = (id) => S.project.telopBands.find(b => b.id === id);
 const itemOf = (id) => id === "summary" ? null : S.project.cuts.find(c => c.id === id);
 const linkMissing = (id) => !S.links[id] || S.links[id].missing;
 const linkBad = (id) => linkMissing(id) || S.links[id].paramReasons.length > 0;
@@ -281,35 +327,234 @@ async function thumbUrl(path) {
 
 function renderTimeline() {
   const tl = $("timeline"); if (!S.project) return;
-  tl.innerHTML = "";
+  const sl = tl.scrollLeft;
+  tl.innerHTML = `<div class="tlinner"><div class="lane" id="bandLane"></div><div class="cliprow" id="clipRow"></div></div>`;
+  const row = $("clipRow");
   const p = S.project;
   for (const c of p.cuts) {
     const d = document.createElement("div");
     const fr = QC.displayFrames(c);
-    d.className = "clip" + (S.selected === c.id ? " sel" : "") + (linkBad(c.id) ? " missing" : "") + (QC.telopRate(c) > 14 ? " telopwarn" : "");
-    d.style.width = `${Math.max(60, fr * PX_PER_FRAME)}px`;
+    d.className = "clip" + (S.selected === c.id && !S.selBand ? " sel" : "") + (linkBad(c.id) ? " missing" : "");
+    d.style.width = `${fr * PX_PER_FRAME}px`;
     d.dataset.id = c.id;
     const flags = [];
     if (linkMissing(c.id)) flags.push(`<span class="flag bad">欠落</span>`);
     else if (linkBad(c.id)) flags.push(`<span class="flag bad">不一致</span>`);
-    if (QC.telopRate(c) > 14) flags.push(`<span class="flag">${QC.telopRate(c).toFixed(1)}字/秒</span>`);
-    if (c.needsRerender) flags.push(renderFlag(c.id));
+    if (needsRender(c.id)) flags.push(renderFlag(c.id));
     d.innerHTML = `<span class="lbl">${esc(c.id)}</span>${flags.join("")}<span class="frm">${fr}f / ${QC.fmtMs(fr)}ms</span><div class="h l"></div><div class="h r"></div>`;
     thumbUrl(c.thumbnail).then(u => { if (u) d.style.backgroundImage = `url(${u})`; });
-    tl.appendChild(d);
+    row.appendChild(d);
     bindClip(d, c);
   }
   const s = document.createElement("div");
   s.className = "clip summary" + (S.selected === "summary" ? " sel" : "") + (linkBad("summary") ? " missing" : "");
-  s.style.width = `${Math.max(60, p.summaryScreen.durationFrames * PX_PER_FRAME)}px`;
+  s.style.width = `${p.summaryScreen.durationFrames * PX_PER_FRAME}px`;
   s.innerHTML = `<span class="lbl">まとめ</span>${linkBad("summary") ? `<span class="flag bad">${linkMissing("summary") ? "欠落" : "不一致"}</span>` : ""}${p.summaryScreen.needsRerender ? renderFlag("summary") : ""}<span class="frm">${p.summaryScreen.durationFrames}f（固定）</span>`;
   s.onclick = () => select("summary");
-  tl.appendChild(s);
+  row.appendChild(s);
+  renderLane();
+  tl.scrollLeft = sl;
   const total = p.cuts.reduce((a, c) => a + QC.displayFrames(c), 0) + p.summaryScreen.durationFrames;
-  $("tlTotal").textContent = `カット ${p.cuts.length}件＋まとめ画面／総尺 ${total}f（${(total / 30).toFixed(2)}秒）`;
+  $("tlTotal").textContent = `カット ${p.cuts.length}件＋まとめ画面／総尺 ${total}f（${(total / 30).toFixed(2)}秒）／テロップ帯 ${p.telopBands.length}本`;
 }
 
-function select(id) { if (S.selected !== id) { S.selected = id; renderEdit(); } }
+function select(id) { if (S.selected !== id || S.selBand || S.pendingBand) { S.selected = id; S.selBand = null; S.pendingBand = null; S.seekTl = null; renderEdit(); } }
+
+// ---------------- テロップ帯（v1.4 操作4・変更19） ----------------
+// カットの列の上に帯のレーンを1本置く。帯はタイムライン座標（フレーム単位）で動かす
+function renderLane() {
+  const lane = $("bandLane"); if (!lane) return;
+  lane.style.width = `${spansNow().total * PX_PER_FRAME}px`;
+  lane.innerHTML = "";
+  for (const b of [...S.project.telopBands, ...(S.pendingBand ? [S.pendingBand] : [])]) {
+    const pend = b === S.pendingBand;
+    const el = document.createElement("div");
+    el.className = "band" + (S.selBand === b.id || pend ? " sel" : "") + (!pend && QC.bandWarn(b) ? " warn" : "") + (pend ? " pending" : "");
+    el.dataset.id = b.id;
+    el.innerHTML = `<span class="bt">${esc(b.id)} ${esc(b.text.replace(/\r?\n/g, " ") || "（入力中）")}</span><div class="bh l"></div><div class="bh r"></div>`;
+    placeBand(el, b);
+    lane.appendChild(el);
+    if (!pend) bindBand(el, b.id);
+  }
+}
+function placeBand(el, b) {
+  el.style.left = `${b.startFrame * PX_PER_FRAME}px`;
+  el.style.width = `${(b.endFrame - b.startFrame) * PX_PER_FRAME}px`;
+  el.title = `${b.id}：${b.startFrame}〜${b.endFrame}f（${QC.fmtMs(b.startFrame)}〜${QC.fmtMs(b.endFrame)}ms）`;
+  el.classList.toggle("warn", !el.classList.contains("pending") && QC.bandWarn(b));
+}
+const cutAt = (f) => { for (const [id, sp] of spansNow().spans) if (f >= sp.start && f < sp.end) return id; return S.project.cuts.at(-1)?.id ?? "summary"; };
+export function selectBand(id) {
+  const b = bandOf(id); if (!b) return;
+  S.selBand = id; S.pendingBand = null; S.selected = cutAt(b.startFrame); S.seekTl = b.startFrame;
+  renderEdit();
+}
+// 帯の移動・伸縮（mode：move／start／end）。隣の帯の端と、カットの範囲（0〜総フレーム数）で止まる。戻り値 { stopped: 理由 }
+export function setBand(id, mode, value) {
+  const sorted = [...S.project.telopBands].sort((a, b) => a.startFrame - b.startFrame);
+  const i = sorted.findIndex(b => b.id === id), b = sorted[i];
+  if (!b) return { stopped: null };
+  const prev = sorted[i - 1], next = sorted[i + 1], total = spansNow().total;
+  const lo = prev ? prev.endFrame : 0, hi = next ? next.startFrame : total, len = b.endFrame - b.startFrame;
+  const at = (nb, edge) => nb ? `隣の帯 ${nb.id}（${nb.startFrame}〜${nb.endFrame}f）の端で止まりました。帯同士は重ねられません` : edge;
+  const L = "タイムラインの先頭（0フレーム）で止まりました";
+  const Rr = `カットの範囲の終わり（${total}フレーム）で止まりました。まとめ画面には帯を掛けられません`;
+  const MIN = "帯は1フレームより短くできません";
+  let stopped = null;
+  if (mode === "move") {
+    let s = value;
+    if (s < lo) { s = lo; stopped = at(prev, L); }
+    if (s + len > hi) { s = hi - len; stopped = at(next, Rr); }
+    b.startFrame = s; b.endFrame = s + len;
+  } else if (mode === "start") {
+    let s = value;
+    if (s < lo) { s = lo; stopped = at(prev, L); }
+    if (s > b.endFrame - 1) { s = b.endFrame - 1; stopped = MIN; }
+    b.startFrame = s;
+  } else {
+    let e = value;
+    if (e > hi) { e = hi; stopped = at(next, Rr); }
+    if (e < b.startFrame + 1) { e = b.startFrame + 1; stopped = MIN; }
+    b.endFrame = e;
+  }
+  return { stopped };
+}
+// 帯の移動・伸縮の確定（1手）。帯に紐づく確認済み記録を失効させる（変更17）
+function finishBand(id) {
+  const before = JSON.parse(S.hist[S.hidx]).telopBands.find(x => x.id === id), b = bandOf(id);
+  if (before && b && (before.startFrame !== b.startFrame || before.endFrame !== b.endFrame)) {
+    const same = before.endFrame - before.startFrame === b.endFrame - b.startFrame;
+    QC.invalidateBand(S.project.qcAcknowledgements, id, same ? "move" : "resize");
+  }
+  S.selBand = id; S.selected = cutAt(b.startFrame); S.seekTl = b.startFrame;
+  commit(); renderEdit();
+}
+function bandMsg(b) {
+  const len = b.endFrame - b.startFrame;
+  $("previewMsg").textContent = `帯 ${b.id}：${b.startFrame}〜${b.endFrame}f（${QC.fmtMs(b.startFrame)}〜${QC.fmtMs(b.endFrame)}ms）／長さ ${len}f（${QC.fmtMs(len)}ms）`;
+}
+function bindBand(el, id) {
+  const grab = (target, mode) => target.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    target.setPointerCapture(e.pointerId);
+    // 未決定（帯のドラッグ中にプレビューを再生し続けるか）：本人の回答待ち。暫定で、カットのトリムと同じく再生を止める
+    pausePreview();
+    const b = bandOf(id), x0 = e.clientX, v0 = mode === "end" ? b.endFrame : b.startFrame;
+    let moved = false;
+    const mv = (ev) => {
+      if (!moved && Math.abs(ev.clientX - x0) < 4) return;
+      moved = true;
+      const r = setBand(id, mode, v0 + Math.round((ev.clientX - x0) / PX_PER_FRAME));
+      if (r.stopped) tip(r.stopped);
+      placeBand(el, b); bandMsg(b);
+    };
+    const up = () => {
+      target.removeEventListener("pointermove", mv); target.removeEventListener("pointerup", up); target.removeEventListener("pointercancel", up);
+      if (!moved) return selectBand(id);
+      finishBand(id);
+    };
+    target.addEventListener("pointermove", mv); target.addEventListener("pointerup", up); target.addEventListener("pointercancel", up);
+  });
+  grab(el, "move"); grab(el.querySelector(".bh.l"), "start"); grab(el.querySelector(".bh.r"), "end");
+}
+// 帯の追加（変更19）：選択中のカット（なければ先頭のカット）の表示区間で、既存の帯と重ならない最初の空き位置に、66フレーム（空きが短ければその長さ）
+export function addBand() {
+  const p = S.project; if (!p || !p.cuts.length) return { added: false };
+  const c = itemOf(S.selected) ?? p.cuts[0];
+  const sp = spansNow().spans.get(c.id);
+  let pos = sp.start, gapEnd = sp.end;
+  for (const b of [...p.telopBands].sort((a, b) => a.startFrame - b.startFrame)) {
+    if (b.endFrame <= pos) continue;
+    if (b.startFrame >= sp.end) break;
+    if (b.startFrame > pos) { gapEnd = Math.min(b.startFrame, sp.end); break; }
+    pos = b.endFrame;
+    if (pos >= sp.end) break;
+  }
+  if (pos >= sp.end) { tip("このカットには帯を追加できません。別のカットを選んでください"); return { added: false }; }
+  const used = new Set(p.telopBands.map(b => b.id));
+  let n = 1; while (used.has(`b${String(n).padStart(2, "0")}`)) n++;
+  const len = Math.min(66, gapEnd - pos);
+  S.pendingBand = { id: `b${String(n).padStart(2, "0")}`, text: "", startFrame: pos, endFrame: pos + len, position: "bottom", align: "left", anchorCutId: c.id };
+  S.selBand = null; S.selected = c.id; S.seekTl = pos;
+  renderEdit();
+  return { added: true, band: S.pendingBand };
+}
+$("btnAddBand").onclick = () => { pausePreview(); addBand(); };
+function confirmPending(text) {
+  const b = S.pendingBand; S.pendingBand = null;
+  if (!b) return;
+  if (!text.trim()) { tip("文が空のため、帯は作りませんでした"); renderEdit(); return; }
+  b.text = text;
+  QC.invalidateBand(S.project.qcAcknowledgements, b.id, "add");
+  S.project.telopBands.push(b); S.project.telopBands.sort((x, y) => x.startFrame - y.startFrame);
+  S.selBand = b.id;
+  commit();
+}
+export function setBandText(id, text) {
+  const b = bandOf(id); if (!b || b.text === text) return;
+  if (!text.trim()) return deleteBand(id, true); // Q23の回答：既存の帯の文を空にしたら、帯を削除する（アンドゥで復旧できる）
+  b.text = text;
+  QC.invalidateBand(S.project.qcAcknowledgements, id, "text");
+  commit();
+}
+// 帯の削除（変更19）：確認ダイアログは出さない。アンドゥで復旧できる
+export function deleteBand(id, emptied) {
+  if (!bandOf(id)) return;
+  S.project.telopBands = S.project.telopBands.filter(b => b.id !== id);
+  QC.invalidateBand(S.project.qcAcknowledgements, id, "delete");
+  if (S.selBand === id) S.selBand = null;
+  commit();
+  tip(`${emptied ? "文が空になったため、" : ""}帯 ${id} を削除しました（元に戻すで復旧できます）`);
+}
+// Q19・Q26の回答：カットの並べ替え・削除・トリムで、帯は anchorCutId のカットと同じだけ平行移動する。
+// anchorCutId のカットが削除されたら帯も削除する。重なり・範囲外になる場合は、前の帯の終わりを詰める。1フレーム未満になる場合は操作を止める
+function followBands(oldCuts) {
+  const old = cutSpans(oldCuts).spans, { spans: nw, total } = spansNow();
+  const removed = [], xs = [];
+  for (const b of S.project.telopBands) {
+    const n = nw.get(b.anchorCutId), o = old.get(b.anchorCutId);
+    if (!n) { removed.push(b); continue; }
+    const d = o ? n.start - o.start : 0, s0 = b.startFrame + d, e0 = b.endFrame + d;
+    xs.push({ b, s0, e0, s: Math.max(0, s0), e: Math.min(total, e0) });
+  }
+  xs.sort((x, y) => x.s - y.s || x.s0 - y.s0);
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i], nx = xs[i + 1];
+    x.why = [];
+    if (x.s0 < 0) x.why.push("タイムラインの先頭より前に出るため");
+    if (x.e0 > total) x.why.push(`カットの範囲の終わり（${total}フレーム）を超えるため`);
+    if (nx && x.e > nx.s) { x.e = nx.s; x.why.push(`次の帯 ${nx.b.id} と重なるため`); }
+    if (x.e - x.s < 1) return { error: `この操作をすると、帯 ${x.b.id}「${x.b.text}」が1フレーム未満になります（${x.why.join("、") || "範囲外"}）。操作を止めました` };
+  }
+  const notes = [], acks = S.project.qcAcknowledgements;
+  for (const x of xs) {
+    const l0 = x.b.endFrame - x.b.startFrame, l1 = x.e - x.s;
+    if (x.s !== x.b.startFrame || x.e !== x.b.endFrame) QC.invalidateBand(acks, x.b.id, l0 === l1 ? "move" : "resize");
+    if (l0 !== l1) notes.push(`帯 ${x.b.id}：長さ ${l0}f → ${l1}f に詰めました（${x.b.startFrame}〜${x.b.endFrame}f → ${x.s}〜${x.e}f。${x.why.join("、")}）`);
+    x.b.startFrame = x.s; x.b.endFrame = x.e;
+  }
+  for (const b of removed) {
+    QC.invalidateBand(acks, b.id, "delete");
+    notes.push(`帯 ${b.id}「${b.text}」：対応するカット ${b.anchorCutId} が削除されたため、帯も削除しました`);
+  }
+  S.project.telopBands = xs.map(x => x.b);
+  if (S.selBand && !bandOf(S.selBand)) S.selBand = null;
+  return { notes };
+}
+// カット操作のあとに帯を追従させる。止めた場合は操作前の状態へ戻す
+function applyCutOp() {
+  const r = followBands(JSON.parse(S.hist[S.hidx]).cuts);
+  if (r.error) {
+    restoreSnap(S.hist[S.hidx]); renderEdit();
+    dialog(`<p>${esc(r.error)}</p>`, [["OK"]]);
+    return false;
+  }
+  // Q26の回答：詰めた帯（と削除した帯）を表示する。操作を妨げないよう、タイムラインの下に次のカット操作まで表示する
+  const nb = $("bandNotice");
+  nb.hidden = !r.notes.length;
+  nb.innerHTML = r.notes.length ? `カットの操作に合わせて、テロップ帯を変更しました（元に戻すで復旧できます）<ul>${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
+  return true;
+}
 
 let tipTimer = null;
 function tip(msg) {
@@ -365,15 +610,15 @@ function bindClip(el, cut) {
   el.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 function dropIndex(x, movingId) {
-  const clips = [...$("timeline").querySelectorAll(".clip:not(.summary)")].filter(c => c.dataset.id !== movingId);
+  const clips = [...$("clipRow").querySelectorAll(".clip:not(.summary)")].filter(c => c.dataset.id !== movingId);
   let i = 0; for (const c of clips) { const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) i++; }
   return i;
 }
 function markDrop(i) {
   clearDrop();
-  const clips = [...$("timeline").querySelectorAll(".clip:not(.summary):not(.dragging)")];
+  const clips = [...$("clipRow").querySelectorAll(".clip:not(.summary):not(.dragging)")];
   const m = document.createElement("div"); m.className = "dropmark";
-  $("timeline").insertBefore(m, clips[i] ?? $("timeline").querySelector(".clip.summary"));
+  $("clipRow").insertBefore(m, clips[i] ?? $("clipRow").querySelector(".clip.summary"));
 }
 const clearDrop = () => $("timeline").querySelectorAll(".dropmark").forEach(m => m.remove());
 
@@ -381,6 +626,7 @@ export function reorder(id, to) {
   const cuts = S.project.cuts; const from = cuts.findIndex(c => c.id === id);
   if (from < 0) return;
   const [c] = cuts.splice(from, 1); cuts.splice(Math.max(0, Math.min(to, cuts.length)), 0, c);
+  if (!applyCutOp()) return;
   commit();
 }
 
@@ -404,6 +650,7 @@ export function setTrim(c, side, value, doCommit = true) {
 function finishTrim(c) {
   const before = JSON.parse(S.hist[S.hidx]).cuts.find(x => x.id === c.id);
   if (before && (before.trimInFrame !== c.trimInFrame || before.trimOutFrame !== c.trimOutFrame)) {
+    if (!applyCutOp()) return;
     QC.invalidateCut(S.project.qcAcknowledgements, c.id, "trim");
     clampZoom(c, true);
   }
@@ -413,7 +660,7 @@ function renderTimelineLight(c) {
   const el = $("timeline").querySelector(`.clip[data-id="${c.id}"]`);
   if (!el) return;
   const fr = QC.displayFrames(c);
-  el.style.width = `${Math.max(60, fr * PX_PER_FRAME)}px`;
+  el.style.width = `${fr * PX_PER_FRAME}px`;
   el.querySelector(".frm").textContent = `${fr}f / ${QC.fmtMs(fr)}ms`;
   $("dragThumb").title = `in ${c.trimInFrame} / out ${c.trimOutFrame}`;
   $("previewMsg").textContent = `トリム中：in ${c.trimInFrame}f（${QC.fmtMs(c.trimInFrame)}ms）／out ${c.trimOutFrame}f（${QC.fmtMs(c.trimOutFrame)}ms）／表示 ${fr}f`;
@@ -440,8 +687,46 @@ function clampZoom(c, announce) {
   return false;
 }
 
+function renderBandDetail(d) {
+  const pend = S.pendingBand, b = pend ?? bandOf(S.selBand);
+  const len = b.endFrame - b.startFrame, rate = QC.telopRate(b);
+  const under = QC.cutsUnder(S.project.cuts, b);
+  const btn = (k) => pend ? "" : `<button data-b="${k},-1">−1f</button><button data-b="${k},1">＋1f</button>`;
+  d.innerHTML = `<h3>テロップ帯 ${esc(b.id)}${pend ? " <span class=\"muted\">追加中：文を入力して確定してください（空のままなら作りません）</span>" : ""}</h3>
+    <div class="row">開始 ${b.startFrame}f（${QC.fmtMs(b.startFrame)}ms）${btn("start")}</div>
+    <div class="row">終了 ${b.endFrame}f（${QC.fmtMs(b.endFrame)}ms）${btn("end")}</div>
+    ${pend ? "" : `<div class="row">帯ごと移動 ${btn("move")}</div>`}
+    <div class="row"><span class="muted">長さ ${len}f（${QC.fmtMs(len)}ms）／${QC.charCount(b.text)}文字 ÷ ${(len / 30).toFixed(2)}秒＝${rate.toFixed(1)}文字/秒</span>
+      ${rate > 14 ? `<span class="note">14文字/秒を超えています</span>` : ""}${len < QC.BAND_SHORT ? `<span class="note">1.4秒（42フレーム）未満です</span>` : ""}</div>
+    <div class="muted">重なるカット：${under.map(x => `${esc(x.cut.id)}（${x.cut.tags.map(esc).join("・") || "タグなし"}）`).join("、")}／anchorCutId ${esc(b.anchorCutId)}</div>
+    <textarea id="telopText" rows="2">${esc(b.text)}</textarea><div id="telopFit"></div>
+    ${pend ? "" : `<div class="row" style="margin-top:12px"><button id="btnDelBand" class="danger">この帯を削除</button></div>`}`;
+  d.querySelectorAll("button[data-b]").forEach(x => x.onclick = () => {
+    const [mode, df] = x.dataset.b.split(","); pausePreview();
+    const r = setBand(b.id, mode, (mode === "end" ? b.endFrame : b.startFrame) + +df);
+    if (r.stopped) tip(r.stopped);
+    finishBand(b.id);
+  });
+  const ta = $("telopText");
+  showTelopFit(ta.value);
+  ta.oninput = async () => {
+    showTelopFit(ta.value); pausePreview();
+    showTelopOverlay(ta.value);
+    if (editingBand !== b.id) { editingBand = b.id; await preparePreview(); showTelopOverlay(ta.value); }
+  };
+  // フォーカスアウトで1手（第4.4章）
+  ta.onchange = () => { editingBand = null; if (pend) confirmPending(ta.value); else setBandText(b.id, ta.value); };
+  ta.onblur = () => {
+    if (editingBand) { editingBand = null; preparePreview(); }
+    if (S.pendingBand === pend && pend && !ta.value.trim()) confirmPending("");
+  };
+  if (pend) ta.focus();
+  const del = $("btnDelBand"); if (del) del.onclick = () => deleteBand(b.id);
+}
+
 function renderDetail() {
   const d = $("detail"); const p = S.project;
+  if (S.pendingBand || (S.selBand && bandOf(S.selBand))) return renderBandDetail(d);
   if (S.selected === "summary") {
     const s = p.summaryScreen;
     d.innerHTML = `<h3>まとめ画面（静止画カット・末尾固定）</h3>
@@ -461,7 +746,9 @@ function renderDetail() {
     return;
   }
   const c = itemOf(S.selected); if (!c) { d.innerHTML = `<p class="muted">カットがありません。</p>`; return; }
-  const fr = QC.displayFrames(c), rate = QC.telopRate(c);
+  const fr = QC.displayFrames(c);
+  const sp = spansNow().spans.get(c.id);
+  const under = p.telopBands.filter(b => b.startFrame < sp.end && b.endFrame > sp.start).sort((a, b) => a.startFrame - b.startFrame);
   const scale = QC.totalScale(c.zoom.ratePerSec, fr);
   d.innerHTML = `<h3>${esc(c.id)} <span class="muted">${c.tags.map(esc).join("・")}</span></h3>
     ${linkBad(c.id) ? `<div class="note bad">${esc(linkMissing(c.id) ? S.links[c.id]?.missingWhat || "未リンク（受け渡しZIPを読み込んでください）" : S.links[c.id].paramReasons.join("／"))}</div>` : ""}
@@ -469,9 +756,9 @@ function renderDetail() {
     <div class="row"><b>トリム</b> 表示 ${fr}f（${QC.fmtMs(fr)}ms）／セグメント ${c.segmentDurationFrames}f</div>
     <div class="row">in ${c.trimInFrame}f（${QC.fmtMs(c.trimInFrame)}ms）<button data-t="in,-1">−1f</button><button data-t="in,1">＋1f</button></div>
     <div class="row">out ${c.trimOutFrame}f（${QC.fmtMs(c.trimOutFrame)}ms）<button data-t="out,-1">−1f</button><button data-t="out,1">＋1f</button></div>
-    <div class="row"><b>テロップ</b>${c.telop ? `<span class="muted">${QC.charCount(c.telop.text)}文字／${(fr / 30).toFixed(2)}秒＝${rate.toFixed(1)}文字/秒</span>${rate > 14 ? `<span class="note">14文字/秒を超えています</span>` : ""}` : ""}</div>
-    ${c.telop ? `<textarea id="telopText" rows="2">${esc(c.telop.text)}</textarea><div id="telopFit"></div>` : `<div class="muted">テロップなし（追加はClaude側の再出力で行います）</div>`}
-    ${c.needsRerender ? `<div class="note">${renderNote(c.id)}</div>` : ""}
+    <div class="row"><b>テロップ帯</b><span class="muted">タイムライン上 ${sp.start}〜${sp.end}f</span></div>
+    ${under.length ? under.map(b => `<div class="row"><button data-band="${esc(b.id)}">${esc(b.id)}</button><span>${esc(b.text)}</span><span class="muted">${b.startFrame}〜${b.endFrame}f</span></div>`).join("") : `<div class="muted">このカットに重なる帯はありません（「帯を追加」で追加できます）</div>`}
+    ${needsRender(c.id) ? `<div class="note">${renderNote(c.id)}</div>` : ""}
     <div class="row"><b>ズーム</b><label class="chk"><input type="checkbox" id="zEn" ${c.zoom.enabled ? "checked" : ""}> 有効</label></div>
     <div class="row">ズーム量 <b id="zRateV">${(c.zoom.ratePerSec * 100).toFixed(2)}%/秒</b> <span class="muted">総倍率 ${scale.toFixed(4)}（上限 ${QC.ZOOM_MAX}）</span></div>
     <input type="range" id="zRate" min="${RATE_MIN}" max="${RATE_MAX}" step="${RATE_STEP}" value="${c.zoom.ratePerSec}" ${c.zoom.enabled ? "" : "disabled"}>
@@ -483,18 +770,7 @@ function renderDetail() {
     const r = setTrim(c, side, (side === "in" ? c.trimInFrame : c.trimOutFrame) + +df);
     if (r.stopped) tip(r.stopped);
   });
-  const ta = $("telopText");
-  if (ta) {
-    showTelopFit(ta.value);
-    ta.oninput = async () => {
-      showTelopFit(ta.value);
-      pausePreview();
-      showTelopOverlay(ta.value);
-      if (editingId !== c.id) { editingId = c.id; await preparePreview(); showTelopOverlay(ta.value); }
-    };
-    ta.onchange = () => { editingId = null; setTelop(c, ta.value); }; // フォーカスアウトで1手（第4.4章）
-    ta.onblur = () => { if (editingId) { editingId = null; preparePreview(); } };
-  }
+  d.querySelectorAll("button[data-band]").forEach(x => x.onclick = () => selectBand(x.dataset.band));
   $("zEn").onchange = (e) => setZoom(c, { enabled: e.target.checked });
   $("zRate").oninput = (e) => { $("zRateV").textContent = `${(+e.target.value * 100).toFixed(2)}%/秒`; };
   $("zRate").onchange = (e) => setZoom(c, { ratePerSec: +e.target.value });
@@ -523,12 +799,6 @@ function showTelopFit(text) {
 }
 document.fonts?.load(`${QC.TELOP_FONT_PX}px "IPAMincho"`).then(() => { if ($("telopText")) showTelopFit($("telopText").value); }).catch(() => {});
 
-export function setTelop(c, text) {
-  if (!c.telop || c.telop.text === text) return;
-  c.telop.text = text; c.needsRerender = true;
-  QC.invalidateCut(S.project.qcAcknowledgements, c.id, "telop");
-  commit();
-}
 export function setZoom(c, patch) {
   const before = JSON.stringify(c.zoom);
   Object.assign(c.zoom, patch);
@@ -545,12 +815,26 @@ export async function deleteCut(id) {
     if (a !== "yes") return;
   }
   S.project.cuts = S.project.cuts.filter(c => c.id !== id);
+  if (!applyCutOp()) return;
   commit();
 }
 
 // ---------------- プレビュー（第4.3章：ダブルバッファ） ----------------
 let centerMode = false;
-let editingId = null; // テロップ・まとめ画面の文面を入力中のカット（入力中は segmentBase＋重ね表示）
+let editingId = null; // まとめ画面の文面を入力中（入力中は segmentBase＋重ね表示）
+let editingBand = null; // 文を入力中の帯。帯が重なるカットは、入力中 segmentBase＋重ね表示にする
+function editingCuts() {
+  const b = editingBand && (S.pendingBand?.id === editingBand ? S.pendingBand : bandOf(editingBand));
+  return b ? QC.cutsUnder(S.project.cuts, b).map(x => x.cut.id) : [];
+}
+// Q25の回答：テロップ帯の重ね表示は、焼き込み前（入力中・未レンダリング）のカットを segmentBase で再生するときだけ行う
+function bandTextAt(c, tSec) {
+  const sp = spansNow().spans.get(c.id); if (!sp) return null;
+  const f = sp.start + Math.floor(tSec * 30 + 1e-6);
+  const b = [...S.project.telopBands, ...(S.pendingBand ? [S.pendingBand] : [])].find(x => f >= x.startFrame && f < x.endFrame);
+  if (!b) return null;
+  return editingBand === b.id && $("telopText") ? $("telopText").value : b.text;
+}
 const urlCache = new Map(); // path -> url（現在と次のカットだけを保持）
 async function segUrl(path) {
   if (!urlCache.has(path)) {
@@ -572,8 +856,8 @@ function revokeAll() {
 }
 
 function playlist() {
-  const p = S.project, list = [];
-  for (const c of p.cuts) list.push({ id: c.id, cut: c, inF: c.trimInFrame, outF: c.trimOutFrame, nr: c.needsRerender, editing: editingId === c.id || (centerMode && S.selected === c.id), path: null });
+  const p = S.project, list = [], ed = editingCuts();
+  for (const c of p.cuts) list.push({ id: c.id, cut: c, inF: c.trimInFrame, outF: c.trimOutFrame, nr: needsRender(c.id), editing: ed.includes(c.id) || (centerMode && S.selected === c.id), path: null });
   list.push({ id: "summary", inF: 0, outF: p.summaryScreen.durationFrames, nr: p.summaryScreen.needsRerender, editing: editingId === "summary" });
   for (const it of list) {
     const r = S.renders[it.id];
@@ -592,7 +876,7 @@ async function loadInto(vid, it) {
   if (!urlCache.has(it.path)) u = await segUrl(it.path); // 待っている間に解放された場合は作り直す
   if (v.dataset.path !== it.path || v.src !== u) { v.src = u; v.dataset.path = it.path; }
   await new Promise(r => { if (v.readyState >= 1) r(); else v.addEventListener("loadedmetadata", r, { once: true }); });
-  v.currentTime = it.inF / 30 + 0.001;
+  v.currentTime = (it.seekF ?? it.inF) / 30 + 0.001;
   return true;
 }
 // プレビューの準備は直列に行う（並行すると、片方が解放したURLをもう片方が使うことがある）
@@ -607,11 +891,14 @@ async function preparePreviewNow() {
   const idx = Math.max(0, list.findIndex(x => x.id === S.selected));
   play.idx = idx;
   const it = list[idx];
+  // 帯を選んだときは、帯の開始フレームを表示する
+  const sp = it.cut && S.seekTl != null ? spansNow().spans.get(it.id) : null;
+  if (sp && S.seekTl >= sp.start && S.seekTl < sp.end) it.seekF = it.inF + S.seekTl - sp.start;
   keepUrls([it.path, list[idx + 1]?.path].filter(Boolean));
   $("previewMsg").textContent = !S.zip ? "セグメント未リンク" : linkMissing(it.id) ? `${it.id}：セグメントがありません` : (it.useBase ? "近似プレビュー（segmentBase＋重ね表示）" : it.path.startsWith("mem:") ? "再レンダリング済み" : "");
   const ok = await loadInto(play.front, it);
   $(play.front).classList.toggle("on", ok); $(other()).classList.remove("on");
-  overlaysFor(it, 0);
+  overlaysFor(it, ((it.seekF ?? it.inF) - it.inF) / 30);
   if (list[idx + 1]) await loadInto(other(), list[idx + 1]).catch(() => {});
 }
 const other = () => play.front === "vA" ? "vB" : "vA";
@@ -624,7 +911,8 @@ function overlaysFor(it, tSec) {
   }
   const c = it.cut;
   if (it.useBase) {
-    if (c.telop) { ov.textContent = editingId === c.id && $("telopText") ? $("telopText").value : c.telop.text; ov.hidden = false; }
+    const txt = bandTextAt(c, tSec);
+    if (txt) { ov.textContent = txt; ov.hidden = false; }
     if (c.zoom.enabled) {
       const s = 1 + c.zoom.ratePerSec * tSec;
       v.style.transformOrigin = `${c.zoom.centerX * 100}% ${c.zoom.centerY * 100}%`;
@@ -695,7 +983,7 @@ async function runFrom(idx) {
 $("btnSaveJson").onclick = () => {
   const p = S.project; if (!p) return;
   const ts = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  download(new Blob([serializeProject(p)], { type: "application/json" }), `${p.project.id}_v3_${ts}.json`);
+  download(new Blob([serializeProject(p)], { type: "application/json" }), `${p.project.id}_v4_${ts}.json`);
 };
 function download(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
@@ -726,10 +1014,15 @@ export function renderKey(id) {
   const c = itemOf(id); if (!c) return null;
   const zoomOn = c.zoom.enabled && c.zoom.ratePerSec > 0;
   // ズームの起点は trimInFrame（Q3の回答）なので、ズームが有効なカットはトリムの開始位置も焼き込み結果に影響する
-  return JSON.stringify({ telop: c.telop?.text ?? null, zoom: zoomOn ? c.zoom : null, trimIn: zoomOn ? c.trimInFrame : null });
+  // v1.4：テロップ帯はセグメントのフレーム番号での区間として焼き込む（帯の移動・伸縮・トリムで変わる）
+  return JSON.stringify({ bands: curIntervals(c), zoom: zoomOn ? c.zoom : null, trimIn: zoomOn ? c.trimInFrame : null });
 }
 S.renderKey = renderKey;
-const needsRender = (id) => id === "summary" ? S.project.summaryScreen.needsRerender : !!itemOf(id)?.needsRerender;
+function needsRender(id) {
+  if (id === "summary") return S.project.summaryScreen.needsRerender;
+  const c = itemOf(id); return !!c && (!!c.needsRerender || (!!S.baseline && bandNeed(c)));
+}
+S.needsRender = needsRender;
 const renderFresh = (id) => { const r = S.renders[id]; return r?.status === "ok" && r.key === renderKey(id); };
 function renderFlag(id) {
   const r = S.renders[id], fresh = r && r.key === renderKey(id);
@@ -739,7 +1032,7 @@ function renderFlag(id) {
 }
 function renderNote(id) {
   const r = S.renders[id], fresh = r && r.key === renderKey(id);
-  const what = id === "summary" ? "文面を修正済みです。" : "テロップまたはズームを変更済みです。";
+  const what = id === "summary" ? "文面を修正済みです。" : "テロップ帯の掛かり方、トリムまたはズームが受け渡し時と変わっています。";
   if (fresh && r.status === "ok" && !r.reasons.length) return `${what}segmentBase から再レンダリングしました（${(r.ms / 1000).toFixed(1)}秒、照合1〜3一致）。この結果は保存されないため、次回の再開時にも再レンダリングします。`;
   if (fresh && r.status === "ok") return `${what}再レンダリング結果が固定表と一致しません（${esc(r.reasons.join("／"))}）。アプリの不具合として扱い、書き出しをブロックします。`;
   if (fresh && r.status === "error") return `${what}再レンダリングに失敗しました：${esc(r.error)}`;
@@ -757,7 +1050,9 @@ export function syncRenders() {
     queued.add(id);
     withEngine((eng) => doRender(eng, id)).catch((e) => console.warn("render", e)).finally(() => {
       queued.delete(id);
-      if (S.project) { renderTimeline(); if (S.selected === id) { renderDetail(); if (!play.playing) preparePreview(); } if (!$("screen-qc").hidden) renderQc(); }
+      // 入力中の欄（帯の文など）は作り直さない（確定前の入力が消えるため）
+      const typing = ["TEXTAREA", "INPUT"].includes(document.activeElement?.tagName) && $("detail").contains(document.activeElement);
+      if (S.project) { renderTimeline(); if (S.selected === id && !typing) { renderDetail(); if (!play.playing) preparePreview(); } if (!$("screen-qc").hidden) renderQc(); }
       syncRenders(); // 処理中に再度変更された場合
     });
   }
@@ -779,7 +1074,7 @@ async function doRender(eng, id) {
     } else {
       const c = itemOf(id); expect = c.segmentDurationFrames;
       await eng.write("rb_in.mp4", await S.zip.read(c.segmentBase.path));
-      bytes = await eng.rerenderCut("rb_in.mp4", "rb_out.mp4", { telop: c.telop?.text ?? null, zoom: c.zoom, trimInFrame: c.trimInFrame });
+      bytes = await eng.rerenderCut("rb_in.mp4", "rb_out.mp4", { bands: JSON.parse(key).bands, zoom: c.zoom, trimInFrame: c.trimInFrame });
     }
     await eng.del("rb_in.mp4"); await eng.del("rb_out.mp4");
     const an = analyze(bytes);
@@ -859,6 +1154,7 @@ $("btnDeliver").onclick = async () => {
 };
 function jumpToFrame(f) {
   let acc = 0;
+  S.selBand = null; S.pendingBand = null; S.seekTl = f;
   for (const c of S.project.cuts) { const d = QC.displayFrames(c); if (f < acc + d) { S.selected = c.id; break; } acc += d; S.selected = "summary"; }
   show("edit");
   const el = $("timeline").querySelector(".clip.sel"); el?.scrollIntoView({ inline: "center", behavior: "smooth" });
@@ -914,9 +1210,13 @@ async function exportWith(eng, p, step, t0) {
   const items = [];
   const written = new Set();
   let k = 0;
-  for (const c of p.cuts) items.push({ id: c.id, path: c.segmentFinal.path, inF: c.trimInFrame, outF: c.trimOutFrame, segFrames: c.segmentDurationFrames, nr: c.needsRerender });
+  for (const c of p.cuts) items.push({ id: c.id, path: c.segmentFinal.path, inF: c.trimInFrame, outF: c.trimOutFrame, segFrames: c.segmentDurationFrames, nr: needsRender(c.id) });
   items.push({ id: "summary", path: p.summaryScreen.segmentFinal.path, inF: 0, outF: p.summaryScreen.durationFrames, segFrames: p.summaryScreen.durationFrames, nr: p.summaryScreen.needsRerender });
   // needsRerender のものは、再レンダリング結果（segmentFinal 相当）を使う。未完了・古い場合はここで再レンダリングする
+  // 変更16：帯が掛かり方を変えたカットだけを再レンダリングし、それ以外は segmentFinal をストリームコピーで使う
+  exportLog.push(`再レンダリング対象：${items.filter(x => x.nr).map(x => x.id).join("、") || "なし"}／segmentFinal をそのまま使う：${items.filter(x => !x.nr).map(x => x.id).join("、") || "なし"}`,
+    `テロップ帯：${p.telopBands.map(b => `${b.id} ${b.startFrame}〜${b.endFrame}f（${QC.cutsUnder(p.cuts, b).map(x => x.cut.id).join("・")}）`).join("、") || "なし"}`);
+  S.lastExportPlan = items.map(x => ({ id: x.id, rerender: !!x.nr }));
   const renderChecks = [];
   for (const it of items) {
     if (!it.nr) continue;
@@ -932,7 +1232,8 @@ async function exportWith(eng, p, step, t0) {
   for (const it of items) {
     it.file = `in_${String(k++).padStart(2, "0")}.mp4`;
     step(`セグメントを準備中：${it.mem ? `${it.id}（再レンダリング結果）` : it.path}`);
-    const u8 = it.mem ?? await S.zip.read(it.path);
+    // ffmpeg.wasm の writeFile はバッファを worker へ移す（元の配列は空になる）。再レンダリング結果は次の書き出しとプレビューでも使うため、複製を渡す
+    const u8 = it.mem ? it.mem.slice() : await S.zip.read(it.path);
     it.bytes = u8.length;
     await eng.write(it.file, u8);
     written.add(it.file);
@@ -1011,10 +1312,15 @@ function renderDrafts(gens) {
   $("draftList").querySelectorAll("button[data-gen]").forEach(b => b.onclick = () => restoreGen(gens.find(g => g.seq === +b.dataset.gen)));
 }
 function restoreGen(g) {
-  const p = g.snapshot.project;
-  S.pending = p; S.pendingSource = `下書き（${new Date(g.savedAt).toLocaleString("ja-JP")}）`; S.conversions = [];
+  let p = g.snapshot.project, conv = [];
+  if (p.schemaVersion !== 4) { // 旧版の下書きは、読み込みと同じ変換を通す
+    const r = loadProjectJson(JSON.stringify(p));
+    if (!r.ok) return showReport({ errors: r.errors, title: "下書き" });
+    p = r.project; conv = r.conversions;
+  }
+  S.pending = p; S.pendingSource = `下書き（${new Date(g.savedAt).toLocaleString("ja-JP")}）`; S.conversions = conv;
   startProject(structuredClone(p), { unlinked: true });
-  showReport({ title: S.pendingSource, unlinked: true });
+  showReport({ title: S.pendingSource, unlinked: true, conversions: conv });
   show("edit");
 }
 boot();

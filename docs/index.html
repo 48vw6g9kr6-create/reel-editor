@@ -69,9 +69,11 @@
       </div>
     </section>
     <section class="timelinewrap">
-      <div class="tlinfo"><span id="tlTotal"></span><span class="muted">長押しで並べ替え／端をドラッグでトリム</span></div>
+      <div class="tlinfo"><span id="tlTotal"></span><span class="muted">上段：テロップ帯（ドラッグで移動、端をドラッグで伸縮）／下段：カット（長押しで並べ替え、端をドラッグでトリム）</span></div>
+      <div class="row"><button id="btnAddBand">帯を追加</button><span class="muted">選択中のカット（なければ先頭のカット）の空いている位置に追加します</span></div>
       <div id="timeline" class="timeline"></div>
       <div id="tooltip" class="tooltip" hidden></div>
+      <div id="bandNotice" class="banner warn" hidden></div>
     </section>
     <section class="side">
       <div class="toolbar">

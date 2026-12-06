@@ -1,12 +1,12 @@
 {
- "at": "2026-12-06T00:27:19.370Z",
+ "at": "2026-12-06T05:38:49.825Z",
  "url": "http://localhost:8765/",
  "env": "Chromium（Playwright、ヘッドレス）",
  "results": [
   {
    "id": "T-01",
    "verdict": "合格（PC参考）",
-   "summary": "検証レポート「欠落・未知の項目はありません」。カット13件、JSONと読み込み後の状態の一致=true、全カットのテロップ・ズーム・速度の表示=true",
+   "summary": "schemaVersion 4。検証レポート「欠落・未知の項目はありません」。カット13件、テロップ帯11本（レーン表示）、JSONと読み込み後の状態の一致=true、全カットのズーム・速度・重なる帯の表示=true、全帯の文の表示=true",
    "evidence": {
     "report": "受け渡しZIPの project.json\n欠落・未知の項目はありません",
     "errors": []
@@ -15,7 +15,7 @@
   {
    "id": "T-02",
    "verdict": "合格（PC参考）",
-   "summary": "並べ替え=true、削除=true、トリム=true（out 60→50、in 0→1）、テロップ修正=true（入力中はDOM重ね表示）、ズーム調整=true（0.03、中心 0.3,0.6）。確定後の再レンダリング：c03 ok（12661ms、照合1〜3 一致）、c04 ok（11370ms、照合1〜3 一致）、タイムライン表示「再描画済・再描画済」。書き出し=書き出しました（13.7秒、18.3MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）。焼き込みの確認（書き出しとZIPのsegmentFinalの差分平均）：c03 テロップ帯 5.17／テロップ外 2.76、c04 上部 起点 0.17／終点 4.86（画像は T02_c03_telop.png、T02_c04_zoom_end.png）。コンソールエラー0件。素材は約52MBのダミー（61MB条件はiPhone実機で確認）",
+   "summary": "並べ替え=true（帯 b02 が c02 に追従）、削除=true、トリム=true（out 60→50、in 0→1）、テロップ文修正=true（入力中はDOM重ね表示）、帯のドラッグ移動と端ドラッグ伸縮=true（b11 658〜724f → 移動 648〜714f → 伸縮 648〜719f）、帯の追加と削除=true（b12 598〜648f、anchor c11）、ズーム調整=true（0.03、中心 0.3,0.6）。確定後の再レンダリング：c03 ok（13741ms、照合1〜3 一致）、c04 ok（12343ms、照合1〜3 一致）、タイムライン表示「再描画済・再描画済」。書き出し=書き出しました（12.6秒、16.5MB）。音声ビットレート：指定 192k／実測 192.2kbps（表示のみ）。焼き込みの確認（書き出しとZIPのsegmentFinalの差分平均）：c03 テロップ帯 5.17／テロップ外 2.76、c04 上部 起点 0.17／終点 4.86（画像は T02_c03_telop.png、T02_c04_zoom_end.png）。コンソールエラー0件。素材は約52MBのダミー（61MB条件はiPhone実機で確認）",
    "evidence": {
     "order0": [
      "c01",
@@ -33,9 +33,9 @@
      "c13"
     ],
     "order1": [
-     "c02",
-     "c03",
      "c01",
+     "c03",
+     "c02",
      "c04",
      "c05",
      "c06",
@@ -49,15 +49,30 @@
     ],
     "errors": [],
     "renders": {
+     "c02": {
+      "status": "ok",
+      "reasons": [],
+      "ms": 13599
+     },
      "c03": {
       "status": "ok",
       "reasons": [],
-      "ms": 12661
+      "ms": 13741
+     },
+     "c11": {
+      "status": "ok",
+      "reasons": [],
+      "ms": 12712
+     },
+     "c12": {
+      "status": "ok",
+      "reasons": [],
+      "ms": 14957
      },
      "c04": {
       "status": "ok",
       "reasons": [],
-      "ms": 11370
+      "ms": 12343
      }
     },
     "burn": {
@@ -65,7 +80,108 @@
      "upperC03": 2.76,
      "zoomStart": 0.17,
      "zoomEnd": 4.86
-    }
+    },
+    "bandsAfterReorder": [
+     {
+      "id": "b01",
+      "text": "タコを茹でて切る",
+      "startFrame": 0,
+      "endFrame": 66,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c01"
+     },
+     {
+      "id": "b03",
+      "text": "オリーブオイルで炒める",
+      "startFrame": 66,
+      "endFrame": 129,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c03"
+     },
+     {
+      "id": "b02",
+      "text": "にんにくを潰す",
+      "startFrame": 129,
+      "endFrame": 189,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c02"
+     },
+     {
+      "id": "b04",
+      "text": "唐辛子を加える",
+      "startFrame": 189,
+      "endFrame": 246,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c04"
+     },
+     {
+      "id": "b05",
+      "text": "タコを入れる",
+      "startFrame": 246,
+      "endFrame": 306,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c05"
+     },
+     {
+      "id": "b06",
+      "text": "トマトを潰す",
+      "startFrame": 306,
+      "endFrame": 360,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c06"
+     },
+     {
+      "id": "b07",
+      "text": "弱火で煮詰める",
+      "startFrame": 360,
+      "endFrame": 426,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c07"
+     },
+     {
+      "id": "b08",
+      "text": "パスタを茹でる",
+      "startFrame": 426,
+      "endFrame": 486,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c08"
+     },
+     {
+      "id": "b09",
+      "text": "茹で汁を足す",
+      "startFrame": 486,
+      "endFrame": 543,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c09"
+     },
+     {
+      "id": "b10",
+      "text": "パンで和える",
+      "startFrame": 543,
+      "endFrame": 609,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c10"
+     },
+     {
+      "id": "b11",
+      "text": "パセリを散らす",
+      "startFrame": 669,
+      "endFrame": 735,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c12"
+     }
+    ]
    }
   },
   {
@@ -111,108 +227,164 @@
   {
    "id": "T-05",
    "verdict": "合格（PC参考）",
-   "summary": "再読み込み後に下書き（最新の世代）から再開し、カット構成とテロップが一致=true（12カット）。正常終了扱いのため復旧ダイアログは出ない（表示=false）。再開後はセグメント未リンクで、受け渡しZIPの再読み込みを促す。PWA再起動はiPhoneで要確認",
+   "summary": "再読み込み後に下書き（最新の世代）から再開し、カット構成とテロップ帯が一致=true（12カット、帯10本。c05 削除で帯 b05 も削除）。正常終了扱いのため復旧ダイアログは出ない（表示=false）。再開後はセグメント未リンクで、受け渡しZIPの再読み込みを促す。PWA再起動はiPhoneで要確認",
    "evidence": {
-    "before": [
-     [
+    "before": {
+     "cuts": [
       "c01",
-      "タコを茹でて切る"
-     ],
-     [
       "c02",
-      "にんにくを丁寧に潰す"
-     ],
-     [
       "c03",
-      "オリーブオイルで炒める"
-     ],
-     [
       "c04",
-      "唐辛子を加える"
-     ],
-     [
       "c06",
-      "トマトを潰す"
-     ],
-     [
       "c07",
-      "弱火で煮詰める"
-     ],
-     [
       "c08",
-      "パスタを茹でる"
-     ],
-     [
       "c09",
-      "茹で汁を足す"
-     ],
-     [
       "c10",
-      "パンで和える"
-     ],
-     [
       "c11",
-      null
-     ],
-     [
       "c12",
-      "パセリを散らす"
+      "c13"
      ],
-     [
-      "c13",
-      null
+     "bands": [
+      [
+       "b01",
+       "タコを茹でて切る",
+       0,
+       66
+      ],
+      [
+       "b02",
+       "にんにくを丁寧に潰す",
+       66,
+       126
+      ],
+      [
+       "b03",
+       "オリーブオイルで炒める",
+       126,
+       189
+      ],
+      [
+       "b04",
+       "唐辛子を加える",
+       189,
+       246
+      ],
+      [
+       "b06",
+       "トマトを潰す",
+       246,
+       300
+      ],
+      [
+       "b07",
+       "弱火で煮詰める",
+       300,
+       366
+      ],
+      [
+       "b08",
+       "パスタを茹でる",
+       366,
+       426
+      ],
+      [
+       "b09",
+       "茹で汁を足す",
+       426,
+       483
+      ],
+      [
+       "b10",
+       "パンで和える",
+       483,
+       549
+      ],
+      [
+       "b11",
+       "パセリを散らす",
+       609,
+       675
+      ]
      ]
-    ],
-    "after": [
-     [
+    },
+    "after": {
+     "cuts": [
       "c01",
-      "タコを茹でて切る"
-     ],
-     [
       "c02",
-      "にんにくを丁寧に潰す"
-     ],
-     [
       "c03",
-      "オリーブオイルで炒める"
-     ],
-     [
       "c04",
-      "唐辛子を加える"
-     ],
-     [
       "c06",
-      "トマトを潰す"
-     ],
-     [
       "c07",
-      "弱火で煮詰める"
-     ],
-     [
       "c08",
-      "パスタを茹でる"
-     ],
-     [
       "c09",
-      "茹で汁を足す"
-     ],
-     [
       "c10",
-      "パンで和える"
-     ],
-     [
       "c11",
-      null
-     ],
-     [
       "c12",
-      "パセリを散らす"
+      "c13"
      ],
-     [
-      "c13",
-      null
+     "bands": [
+      [
+       "b01",
+       "タコを茹でて切る",
+       0,
+       66
+      ],
+      [
+       "b02",
+       "にんにくを丁寧に潰す",
+       66,
+       126
+      ],
+      [
+       "b03",
+       "オリーブオイルで炒める",
+       126,
+       189
+      ],
+      [
+       "b04",
+       "唐辛子を加える",
+       189,
+       246
+      ],
+      [
+       "b06",
+       "トマトを潰す",
+       246,
+       300
+      ],
+      [
+       "b07",
+       "弱火で煮詰める",
+       300,
+       366
+      ],
+      [
+       "b08",
+       "パスタを茹でる",
+       366,
+       426
+      ],
+      [
+       "b09",
+       "茹で汁を足す",
+       426,
+       483
+      ],
+      [
+       "b10",
+       "パンで和える",
+       483,
+       549
+      ],
+      [
+       "b11",
+       "パセリを散らす",
+       609,
+       675
+      ]
      ]
-    ]
+    }
    }
   },
   {
@@ -281,7 +453,7 @@
    "verdict": "合格（PC参考）",
    "summary": "プロセス強制終了後の起動で復旧ダイアログを最初に表示=true、直前の自動保存時点（テロップ修正済み）まで復旧=true。iPhoneのPWA強制終了は実機で要確認",
    "evidence": {
-    "dlg": "前回の作業を復旧しますか？\n\n前回は正常に終了しませんでした。自動保存（下書き）の世代から選んで復旧できます。\n\n1. 2026/12/6 0:08:49\nカット 13件／総尺 30.20秒\n2. 2026/12/6 0:08:44\nカット 13件／総尺 30.20秒"
+    "dlg": "前回の作業を復旧しますか？\n\n前回は正常に終了しませんでした。自動保存（下書き）の世代から選んで復旧できます。\n\n1. 2026/12/6 5:30:17\nカット 13件／総尺 30.20秒\n2. 2026/12/6 5:30:12\nカット 13件／総尺 30.20秒"
    }
   },
   {
@@ -306,7 +478,7 @@
   {
    "id": "T-14",
    "verdict": "合格（PC参考）",
-   "summary": "指紋不一致の赤色警告=true、自動リンクされない=true（書き出しブロック=true）、本人が明示確認した後にリンク=true（swap 変種を同じフレーム数のファイルに直したうえでの再実行。理由は実装報告 第4章）",
+   "summary": "指紋不一致の赤色警告=true、自動リンクされない=true（書き出しブロック=true）、本人が明示確認した後にリンク=true",
    "evidence": {
     "report": "受け渡しZIPの project.json\n欠落・未知の項目はありません\n別ファイルの可能性：segments/c05_final.mp4（サイズ 1525477／記録 1563326。sha256 不一致）\n内容を確認したうえでリンクする"
    }
@@ -360,7 +532,7 @@
   {
    "id": "T-20",
    "verdict": "合格（PC参考）",
-   "summary": "タイムラインの警告色=true（c02 18.0字/秒 60f / 2000ms）、検品リスト：warn「c02：36文字 ÷ 2.00秒 ＝ 18.0文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）。14文字/秒を超えています」",
+   "summary": "帯 b02 の警告色=true（b02 にんにくを包丁の腹でしっかり潰してから細かく刻んで香りを最大限に引き出す）、検品リスト：warn「帯 b02（66〜126f）：36文字 ÷ 2.00秒 ＝ 18.0文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）。14文字/秒を超えています」",
    "evidence": {}
   },
   {
@@ -372,36 +544,36 @@
   {
    "id": "T-23",
    "verdict": "合格（PC参考。v1は拒否：Q10の回答）",
-   "summary": "schemaVersion 2：変換内容の表示=true（「変換：schemaVersion 2 → 3：summaryScreen に needsRerender（初期値 false）を補いました。それ以外の項目は変更していません」）、保存は schemaVersion 3・summaryScreen.needsRerender=false、別名「fixture_dummy_2026-12-06_v3_20261206-001208.json」で書き出し（元ファイルは変更しない）。schemaVersion 1：拒否=true「読み込みを拒否しました。」",
+   "summary": "schemaVersion 3：変換内容の表示=true（「変換：schemaVersion 3 → 4：各カットの telop をテロップ帯に変換しました（11本：b01←c01（0〜66）、b02←c02（66〜126）、b03←c03（126〜189）、b04←c04（189〜246）、b05←c05（246〜306）、b06←c06（306〜360）、b07←c07（360〜426）、b08←c08（426〜486）、b09←c09（486〜543）、b10←c10（543〜609）、b11←c12（669〜735））。カットの telop 項目は削除しました」）、保存は schemaVersion 4、帯 11本が v4 の正常版と一致・カットの telop 項目なし=true、別名「fixture_dummy_2026-12-06_v4_20261206-053140.json」で書き出し（元ファイルは変更しない）。schemaVersion 2：2→3 と 3→4 の両方の変換内容を表示して開ける=true。schemaVersion 1：拒否=true「読み込みを拒否しました。」",
    "evidence": {}
   },
   {
    "id": "T-27",
    "verdict": "合格（PC参考）",
-   "summary": "テロップ修正で telop-rate-c02 の記録が失効（invalidatedAt 2026-12-06T00:26:14.891Z、理由「テロップ文の修正（カット c02）」、記録は削除されず残る）。修正後の再書き出し=実行、telop-rate-c02 が再び未確認の警告として表示=true（c02：35文字 ÷ 2.00秒 ＝ 17.5文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）。14文字/秒を超えています）。silence-range（silence-range-f360）を確認済みにして書き出しを再実行→失効=true、警告は再び未確認として表示=true",
+   "summary": "帯 b02 の文の修正で telop-rate-b02 の記録が失効（invalidatedAt 2026-12-06T05:32:00.849Z、理由「テロップ文の修正（帯 b02）」、記録は削除されず残る）。修正後の再書き出し=実行、telop-rate-b02 が再び未確認の警告として表示=true（帯 b02（66〜126f）：35文字 ÷ 2.00秒 ＝ 17.5文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）。14文字/秒を超えています）。silence-range（silence-range-f360）を確認済みにして書き出しを再実行→失効=true、警告は再び未確認として表示=true",
    "evidence": {
     "acked": [
      {
-      "checkId": "telop-rate-c02",
-      "acknowledgedAt": "2026-12-06T00:26:14.701Z",
+      "checkId": "telop-rate-b02",
+      "acknowledgedAt": "2026-12-06T05:32:00.657Z",
       "note": "意図的に長い"
      }
     ],
     "afterEdit": [
      {
-      "checkId": "telop-rate-c02",
-      "acknowledgedAt": "2026-12-06T00:26:14.701Z",
+      "checkId": "telop-rate-b02",
+      "acknowledgedAt": "2026-12-06T05:32:00.657Z",
       "note": "意図的に長い",
-      "invalidatedAt": "2026-12-06T00:26:14.891Z",
-      "invalidatedReason": "テロップ文の修正（カット c02）"
+      "invalidatedAt": "2026-12-06T05:32:00.849Z",
+      "invalidatedReason": "テロップ文の修正（帯 b02）"
      }
     ],
     "acks2": [
      {
       "checkId": "silence-range-f360",
-      "acknowledgedAt": "2026-12-06T00:27:02.284Z",
+      "acknowledgedAt": "2026-12-06T05:32:50.805Z",
       "note": "",
-      "invalidatedAt": "2026-12-06T00:27:02.396Z",
+      "invalidatedAt": "2026-12-06T05:32:50.939Z",
       "invalidatedReason": "書き出しの再実行"
      }
     ]
@@ -439,7 +611,7 @@
   {
    "id": "追加-タグ",
    "verdict": "確認済み",
-   "summary": "c03 のテロップをタグを含まない文に変えたJSON：warn「c03：テロップ「ここで香りを出す」／タグ オリーブオイル・炒める。タグが1つもテロップに含まれていません（映像と合っているか確認してください）」。警告 1件／判定 11件（Q8）",
+   "summary": "帯 b03（c03 に重なる）の文をタグを含まない文に変えたJSON：warn「帯 b03「ここで香りを出す」：c03（タグ オリーブオイル・炒める）不一致。帯の文が c03 の映像と合っていない可能性があります（確認してください）」。警告 1件／判定 11件（Q8）",
    "evidence": {}
   },
   {
@@ -469,18 +641,18 @@
   {
    "id": "追加-再開",
    "verdict": "確認済み",
-   "summary": "保存したJSON：c05.needsRerender=true、summaryScreen.needsRerender=true。ZIP＋JSONで再開→再レンダリング：c05 ok（11812ms）、まとめ画面 ok（4433ms）、照合1〜3一致。書き出し=書き出しました（18.8秒、21.6MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）。検証レポート「needsRerender のカットを segmentBase から再レンダリングして復元します：c05、まとめ画面」",
+   "summary": "保存したJSON：c05.needsRerender=true、summaryScreen.needsRerender=true。ZIP＋JSONで再開→再レンダリング：c05 ok（13182ms）、まとめ画面 ok（4916ms）、照合1〜3一致。書き出し=書き出しました（18.5秒、21.6MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）。検証レポート「needsRerender のカットを segmentBase から再レンダリングして復元します：c05、まとめ画面」",
    "evidence": {
     "renders": {
      "c05": {
       "status": "ok",
       "reasons": [],
-      "ms": 11812
+      "ms": 13182
      },
      "summary": {
       "status": "ok",
       "reasons": [],
-      "ms": 4433
+      "ms": 4916
      }
     }
    }
@@ -488,7 +660,7 @@
   {
    "id": "追加-改行",
    "verdict": "確認済み",
-   "summary": "1行15文字：「画面の右端からはみ出します：1行目（15文字、幅 1080／1011px）。自動では改行しないため、改行を入れてください」。改行入り（8文字＋7文字）：「改行は入力したとおりに焼き込みます（自動では改行しません）」。文字数は改行を除いて数える（15文字／2.10秒＝7.1文字/秒）。再レンダリング後の書き出し=実行（画像 Q16_c03_two_lines.png）（Q16）",
+   "summary": "1行15文字：「画面の右端からはみ出します：1行目（15文字、幅 1080／1011px）。自動では改行しないため、改行を入れてください」。改行入り（8文字＋7文字）：「改行は入力したとおりに焼き込みます（自動では改行しません）」。文字数は改行を除いて数える（15文字 ÷ 2.10秒＝7.1文字/秒）。再レンダリング後の書き出し=実行（画像 Q16_c03_two_lines.png）（Q16）",
    "evidence": {}
   },
   {
@@ -546,6 +718,502 @@
      "shifted": true
     }
    ]
+  },
+  {
+   "id": "T-28",
+   "verdict": "合格（PC参考。ダミー素材）",
+   "summary": "b05 を削除し、b04 をドラッグで 189〜246f → 219〜276f（c04→c05 にまたがる）、右端ドラッグで 219〜285f（66f＝2.20秒）=true。b06 に重なる位置へのドラッグは 306f で停止し、ツールチップ「隣の帯 b06（306〜360f）の端で止まりました。帯同士は重ねられません」=true（アンドゥで 285f に戻る）。再レンダリング対象：c04、c05、書き出しで再レンダリングしたカット：c04、c05（残りはsegmentFinalのストリームコピー）=true。フレーム精度（書き出しとsegmentBaseのテロップ領域の差／上部の差）：開始の1つ前 0.69/2.05、開始 4.3/2.29、c05の先頭 3.71/0.24、終了の1つ前 4.51/2.39、終了 0.92/2.35=true。検品：pass「帯 b04（219〜285f）：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）」、warn「帯 b04「唐辛子を加える」：c04（タグ 唐辛子・加える）一致：唐辛子・加える／c05（タグ タコ・入れる）不一致。帯の文が c05 の映像と合っていない可能性があります（確認してください）」。実素材（0.6秒のカット）での実施はiPhone実機で必要",
+   "evidence": {
+    "b0": {
+     "id": "b04",
+     "text": "唐辛子を加える",
+     "startFrame": 189,
+     "endFrame": 246,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c04"
+    },
+    "b1": {
+     "id": "b04",
+     "text": "唐辛子を加える",
+     "startFrame": 219,
+     "endFrame": 276,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c04"
+    },
+    "b2": {
+     "id": "b04",
+     "text": "唐辛子を加える",
+     "startFrame": 219,
+     "endFrame": 285,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c04"
+    },
+    "b3": {
+     "id": "b04",
+     "text": "唐辛子を加える",
+     "startFrame": 219,
+     "endFrame": 306,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c04"
+    },
+    "b4": {
+     "id": "b04",
+     "text": "唐辛子を加える",
+     "startFrame": 219,
+     "endFrame": 285,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c04"
+    },
+    "need": [
+     "c04",
+     "c05"
+    ],
+    "plan": [
+     {
+      "id": "c01",
+      "rerender": false
+     },
+     {
+      "id": "c02",
+      "rerender": false
+     },
+     {
+      "id": "c03",
+      "rerender": false
+     },
+     {
+      "id": "c04",
+      "rerender": true
+     },
+     {
+      "id": "c05",
+      "rerender": true
+     },
+     {
+      "id": "c06",
+      "rerender": false
+     },
+     {
+      "id": "c07",
+      "rerender": false
+     },
+     {
+      "id": "c08",
+      "rerender": false
+     },
+     {
+      "id": "c09",
+      "rerender": false
+     },
+     {
+      "id": "c10",
+      "rerender": false
+     },
+     {
+      "id": "c11",
+      "rerender": false
+     },
+     {
+      "id": "c12",
+      "rerender": false
+     },
+     {
+      "id": "c13",
+      "rerender": false
+     },
+     {
+      "id": "summary",
+      "rerender": false
+     }
+    ],
+    "frames": {
+     "before": {
+      "band": 0.69,
+      "upper": 2.05
+     },
+     "first": {
+      "band": 4.3,
+      "upper": 2.29
+     },
+     "cross": {
+      "band": 3.71,
+      "upper": 0.24
+     },
+     "last": {
+      "band": 4.51,
+      "upper": 2.39
+     },
+     "after": {
+      "band": 0.92,
+      "upper": 2.35
+     }
+    },
+    "log": [
+     "再レンダリング対象：c04、c05／segmentFinal をそのまま使う：c01、c02、c03、c06、c07、c08、c09、c10、c11、c12、c13、summary",
+     "テロップ帯：b01 0〜66f（c01）、b02 66〜126f（c02）、b03 126〜189f（c03）、b04 219〜285f（c04・c05）、b06 306〜360f（c06）、b07 360〜426f（c07）、b08 426〜486f（c08）、b09 486〜543f（c09）、b10 543〜609f（c10）、b11 669〜735f（c12）"
+    ]
+   }
+  },
+  {
+   "id": "T-29",
+   "verdict": "合格（PC参考。ダミー素材）",
+   "summary": "c11 を選んで「帯を追加」：仮の帯 b12 609〜669f（初期長は min(66, 空き60)）→ 文を入力して確定=true。文が空のまま確定すると作られない=true（「文が空のため、帯は作りませんでした」）。帯が重なる c03 では「このカットには帯を追加できません。別のカットを選んでください」=true。書き出し1（帯あり）：再レンダリング c11、c11 の先頭・末尾フレームにテロップ（差 2.72/0.23、3.56/2.09）。削除して書き出し2：再レンダリング c11（変更19：削除した帯が重なっていたカットは、焼き込みの除去のため再レンダリング対象）、c11 にテロップなし（差 1.1/2.01）=true。削除のアンドゥで復旧=true",
+   "evidence": {
+    "pend": {
+     "id": "b12",
+     "text": "",
+     "startFrame": 609,
+     "endFrame": 669,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c11"
+    },
+    "added": {
+     "id": "b12",
+     "text": "盛り付ける",
+     "startFrame": 609,
+     "endFrame": 669,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c11"
+    },
+    "restored": {
+     "id": "b12",
+     "text": "盛り付ける",
+     "startFrame": 609,
+     "endFrame": 669,
+     "position": "bottom",
+     "align": "left",
+     "anchorCutId": "c11"
+    },
+    "f": {
+     "add_first": {
+      "band": 2.72,
+      "upper": 0.23
+     },
+     "add_last": {
+      "band": 3.56,
+      "upper": 2.09
+     },
+     "del_mid": {
+      "band": 1.1,
+      "upper": 2.01
+     }
+    },
+    "plan1": [
+     "c11"
+    ],
+    "plan2": [
+     "c11"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "id": "追加-帯追従",
+   "verdict": "確認済み",
+   "summary": "並べ替え（c05を先頭へ）で b05 が 0〜60f、b01 が 60f〜へ平行移動=true。c04 の out を20フレーム詰めると、b04 は動かず b05 が20フレーム前へ、重なる分 b04 を 57f→37f に詰めて表示（1フレームずつ操作したため、表示は最後の1手の分）=true（「カットの操作に合わせて、テロップ帯を変更しました（元に戻すで復旧できます） 帯 b04：長さ 38f → 37f に詰めました（189〜227f → 189〜226f。次の帯 b05 と重なるため）」）。c06 の削除で b06 も削除=true、アンドゥで復旧=true。帯が1フレーム未満になる削除は止める=true（「この操作をすると、帯 b12「範囲外テスト」が1フレーム未満になります（カットの範囲の終わり（735フレーム）を超えるため）。操作を止めました」）（Q19・Q26）",
+   "evidence": {
+    "r1": [
+     {
+      "id": "b05",
+      "text": "タコを入れる",
+      "startFrame": 0,
+      "endFrame": 60,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c05"
+     },
+     {
+      "id": "b01",
+      "text": "タコを茹でて切る",
+      "startFrame": 60,
+      "endFrame": 126,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c01"
+     },
+     {
+      "id": "b02",
+      "text": "にんにくを潰す",
+      "startFrame": 126,
+      "endFrame": 186,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c02"
+     },
+     {
+      "id": "b03",
+      "text": "オリーブオイルで炒める",
+      "startFrame": 186,
+      "endFrame": 249,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c03"
+     },
+     {
+      "id": "b04",
+      "text": "唐辛子を加える",
+      "startFrame": 249,
+      "endFrame": 306,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c04"
+     },
+     {
+      "id": "b06",
+      "text": "トマトを潰す",
+      "startFrame": 306,
+      "endFrame": 360,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c06"
+     },
+     {
+      "id": "b07",
+      "text": "弱火で煮詰める",
+      "startFrame": 360,
+      "endFrame": 426,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c07"
+     },
+     {
+      "id": "b08",
+      "text": "パスタを茹でる",
+      "startFrame": 426,
+      "endFrame": 486,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c08"
+     },
+     {
+      "id": "b09",
+      "text": "茹で汁を足す",
+      "startFrame": 486,
+      "endFrame": 543,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c09"
+     },
+     {
+      "id": "b10",
+      "text": "パンで和える",
+      "startFrame": 543,
+      "endFrame": 609,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c10"
+     },
+     {
+      "id": "b11",
+      "text": "パセリを散らす",
+      "startFrame": 669,
+      "endFrame": 735,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c12"
+     }
+    ],
+    "r2": [
+     {
+      "id": "b01",
+      "text": "タコを茹でて切る",
+      "startFrame": 0,
+      "endFrame": 66,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c01"
+     },
+     {
+      "id": "b02",
+      "text": "にんにくを潰す",
+      "startFrame": 66,
+      "endFrame": 126,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c02"
+     },
+     {
+      "id": "b03",
+      "text": "オリーブオイルで炒める",
+      "startFrame": 126,
+      "endFrame": 189,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c03"
+     },
+     {
+      "id": "b04",
+      "text": "唐辛子を加える",
+      "startFrame": 189,
+      "endFrame": 226,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c04"
+     },
+     {
+      "id": "b05",
+      "text": "タコを入れる",
+      "startFrame": 226,
+      "endFrame": 286,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c05"
+     },
+     {
+      "id": "b06",
+      "text": "トマトを潰す",
+      "startFrame": 286,
+      "endFrame": 340,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c06"
+     },
+     {
+      "id": "b07",
+      "text": "弱火で煮詰める",
+      "startFrame": 340,
+      "endFrame": 406,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c07"
+     },
+     {
+      "id": "b08",
+      "text": "パスタを茹でる",
+      "startFrame": 406,
+      "endFrame": 466,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c08"
+     },
+     {
+      "id": "b09",
+      "text": "茹で汁を足す",
+      "startFrame": 466,
+      "endFrame": 523,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c09"
+     },
+     {
+      "id": "b10",
+      "text": "パンで和える",
+      "startFrame": 523,
+      "endFrame": 589,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c10"
+     },
+     {
+      "id": "b11",
+      "text": "パセリを散らす",
+      "startFrame": 649,
+      "endFrame": 715,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c12"
+     }
+    ],
+    "r3": [
+     {
+      "id": "b01",
+      "text": "タコを茹でて切る",
+      "startFrame": 0,
+      "endFrame": 66,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c01"
+     },
+     {
+      "id": "b02",
+      "text": "にんにくを潰す",
+      "startFrame": 66,
+      "endFrame": 126,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c02"
+     },
+     {
+      "id": "b03",
+      "text": "オリーブオイルで炒める",
+      "startFrame": 126,
+      "endFrame": 189,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c03"
+     },
+     {
+      "id": "b04",
+      "text": "唐辛子を加える",
+      "startFrame": 189,
+      "endFrame": 226,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c04"
+     },
+     {
+      "id": "b05",
+      "text": "タコを入れる",
+      "startFrame": 226,
+      "endFrame": 286,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c05"
+     },
+     {
+      "id": "b07",
+      "text": "弱火で煮詰める",
+      "startFrame": 286,
+      "endFrame": 352,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c07"
+     },
+     {
+      "id": "b08",
+      "text": "パスタを茹でる",
+      "startFrame": 352,
+      "endFrame": 412,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c08"
+     },
+     {
+      "id": "b09",
+      "text": "茹で汁を足す",
+      "startFrame": 412,
+      "endFrame": 469,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c09"
+     },
+     {
+      "id": "b10",
+      "text": "パンで和える",
+      "startFrame": 469,
+      "endFrame": 535,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c10"
+     },
+     {
+      "id": "b11",
+      "text": "パセリを散らす",
+      "startFrame": 595,
+      "endFrame": 661,
+      "position": "bottom",
+      "align": "left",
+      "anchorCutId": "c12"
+     }
+    ]
+   }
   },
   {
    "id": "T-06",

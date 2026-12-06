@@ -19,7 +19,9 @@ async function fresh() {
   const pg = await ctx.newPage();
   const errors = [];
   pg.on("pageerror", e => errors.push(e.message));
-  pg.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  pg.on("console", m => { if (m.type() === "error") errors.push(m.text() + (m.location()?.url ? `（${m.location().url.slice(0, 60)}）` : "")); });
+  // 動画の src 切り替えで起きる中断（ERR_ABORTED）は異常ではないため除く
+  pg.on("requestfailed", r => { if (!/ERR_ABORTED/.test(r.failure()?.errorText ?? "")) errors.push(`requestfailed ${r.url().slice(0, 60)} ${r.failure()?.errorText}`); });
   await pg.goto(URL0);
   return { ctx, pg, errors };
 }
@@ -47,7 +49,7 @@ async function exportNow(pg) {
 async function waitRenders(pg, timeout = 300000) {
   await pg.waitForFunction(() => {
     const S = window.__app; if (!S.project) return true;
-    const ids = [...S.project.cuts.filter(c => c.needsRerender).map(c => c.id), ...(S.project.summaryScreen.needsRerender ? ["summary"] : [])];
+    const ids = [...S.project.cuts.filter(c => S.needsRender(c.id)).map(c => c.id), ...(S.project.summaryScreen.needsRerender ? ["summary"] : [])];
     return ids.every(id => S.renders[id] && S.renders[id].status !== "running" && S.renders[id].key === S.renderKey(id));
   }, null, { timeout, polling: 500 });
   return pg.evaluate(() => Object.fromEntries(Object.entries(window.__app.renders).map(([k, r]) => [k, { status: r.status, reasons: r.reasons, ms: Math.round(r.ms || 0), error: r.error }])));
@@ -60,26 +62,52 @@ function regionDiff(a, b, w, y0, y1) { let s = 0, n = 0; for (let y = y0; y < y1
 function savePng(file, frame, out) { execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-vf", `select='eq(n,${frame})',scale=540:960`, "-fps_mode", "passthrough", "-frames:v", "1", out]); }
 const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null; // 例：ONLY=T-02,T-12
 const T = async (id, fn) => { if (ONLY && !ONLY.includes(id)) return; try { await fn(); } catch (e) { rec(id, "エラー", `テスト実行中の例外：${e.message}`); } };
-const app = (pg, f) => pg.evaluate(f);
+const app = (pg, f, a) => pg.evaluate(f, a);
+// テロップ帯（v1.4）の操作
+async function editBand(pg, id, text) {
+  await pg.click(`.band[data-id="${id}"]`); await pg.fill("#telopText", text); await pg.click("#detail h3"); await pg.waitForTimeout(200);
+}
+const bands = (pg) => app(pg, () => window.__app.project.telopBands.map(b => ({ ...b })));
+const bandOf = async (pg, id) => (await bands(pg)).find(b => b.id === id);
+const centerIn = (pg, sel) => pg.$eval(sel, e => e.scrollIntoView({ inline: "center", block: "nearest" }));
+// 要素（帯の本体・端）を dx フレーム分だけドラッグする
+async function dragFrames(pg, sel, dx) {
+  await centerIn(pg, sel);
+  const px = await app(pg, () => window.__app.PX);
+  const bb = await (await pg.$(sel)).boundingBox();
+  const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
+  await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x + dx * px, y, { steps: 8 });
+  const tipText = await pg.textContent("#tooltip"), tipShown = await pg.isVisible("#tooltip");
+  await pg.mouse.up(); await pg.waitForTimeout(200);
+  return tipShown ? tipText : "";
+}
+async function closeDialogs(pg) { while (await pg.isVisible("#dlg[open]")) { await pg.click("#dlgBtns button:last-child"); await pg.waitForTimeout(100); } }
+const cutStart = (pg, id) => app(pg, (id) => { let a = 0; for (const c of window.__app.project.cuts) { if (c.id === id) return a; a += c.trimOutFrame - c.trimInFrame; } }, id);
 
 // ---------- T-01 ----------
 await T("T-01", async () => {
   const { ctx, pg, errors } = await fresh();
   const r = await loadZip(pg, "normal");
   const zipJson = JSON.parse(execFileSync("unzip", ["-p", `${FX}/normal.zip`, "project.json"]).toString());
-  const st = await app(pg, () => ({ cuts: window.__app.project.cuts, summary: window.__app.project.summaryScreen, sv: window.__app.project.schemaVersion }));
-  const same = JSON.stringify(st.cuts) === JSON.stringify(zipJson.cuts) && JSON.stringify(st.summary) === JSON.stringify(zipJson.summaryScreen);
+  const st = await app(pg, () => ({ cuts: window.__app.project.cuts, summary: window.__app.project.summaryScreen, bands: window.__app.project.telopBands, sv: window.__app.project.schemaVersion }));
+  const same = JSON.stringify(st.cuts) === JSON.stringify(zipJson.cuts) && JSON.stringify(st.summary) === JSON.stringify(zipJson.summaryScreen) && JSON.stringify(st.bands) === JSON.stringify(zipJson.telopBands);
   await pg.click("#btnStart");
   const clips = await pg.$$eval(".clip:not(.summary)", els => els.length);
-  // 各カットを選んで、テロップ・ズーム・速度が表示されることを確認
+  const laneBands = await pg.$$eval(".band", els => els.map(e => e.dataset.id));
+  // 各カットを選んで、ズーム・速度と、重なるテロップ帯が表示されることを確認
   const shown = [];
   for (const c of zipJson.cuts) {
     await pg.click(`.clip[data-id="${c.id}"]`);
     const t = await pg.innerText("#detail");
-    shown.push(t.includes(`速度 ${c.speed}倍`) && t.includes("ズーム量") && (c.telop ? (await pg.inputValue("#telopText")) === c.telop.text : t.includes("テロップなし")));
+    const over = zipJson.telopBands.filter(b => b.anchorCutId === c.id);
+    shown.push(t.includes(`速度 ${c.speed}倍`) && t.includes("ズーム量") && (over.length ? over.every(b => t.includes(b.text)) : t.includes("重なる帯はありません")));
   }
-  const ok = r.report.includes("欠落・未知の項目はありません") && !/止めました/.test(r.report) && same && clips === zipJson.cuts.length && shown.every(Boolean);
-  rec("T-01", ok ? "合格（PC参考）" : "不合格", `検証レポート「${r.report.split("\n")[1]}」。カット${clips}件、JSONと読み込み後の状態の一致=${same}、全カットのテロップ・ズーム・速度の表示=${shown.every(Boolean)}`, { report: r.report, errors });
+  // 各帯を選んで、文が入力欄に出ることを確認
+  const bandShown = [];
+  for (const b of zipJson.telopBands) { await pg.click(`.band[data-id="${b.id}"]`); bandShown.push((await pg.inputValue("#telopText")) === b.text); }
+  const ok = st.sv === 4 && r.report.includes("欠落・未知の項目はありません") && !/止めました/.test(r.report) && same && clips === zipJson.cuts.length && shown.every(Boolean) &&
+    laneBands.join() === zipJson.telopBands.map(b => b.id).join() && bandShown.every(Boolean) && errors.length === 0;
+  rec("T-01", ok ? "合格（PC参考）" : "不合格", `schemaVersion ${st.sv}。検証レポート「${r.report.split("\n")[1]}」。カット${clips}件、テロップ帯${laneBands.length}本（レーン表示）、JSONと読み込み後の状態の一致=${same}、全カットのズーム・速度・重なる帯の表示=${shown.every(Boolean)}、全帯の文の表示=${bandShown.every(Boolean)}`, { report: r.report, errors });
   await ctx.close();
 });
 
@@ -88,14 +116,16 @@ await T("T-02", async () => {
   const { ctx, pg, errors } = await fresh();
   await loadZip(pg, "normal"); await pg.click("#btnStart"); await pg.waitForTimeout(500);
   const order0 = await app(pg, () => window.__app.project.cuts.map(c => c.id));
-  // 並べ替え（長押しドラッグ）：c01 を c03 の右側へ
-  await (await pg.$('.clip[data-id="c01"]')).scrollIntoViewIfNeeded();
-  const a = await pg.$('.clip[data-id="c01"]'), b = await pg.$('.clip[data-id="c03"]');
+  // 並べ替え（長押しドラッグ）：c02 を c03 の右側へ（c02 がタイムラインの左端に来るようにスクロールしてから）
+  await pg.$eval('.clip[data-id="c02"]', e => { document.querySelector("#timeline").scrollLeft = e.offsetLeft; });
+  const a = await pg.$('.clip[data-id="c02"]'), b = await pg.$('.clip[data-id="c03"]');
   const ba = await a.boundingBox(), bb = await b.boundingBox();
   await pg.mouse.move(ba.x + ba.width / 2, ba.y + 46); await pg.mouse.down(); await pg.waitForTimeout(700);
   await pg.mouse.move(bb.x + bb.width * 0.8, bb.y + 30, { steps: 8 }); await pg.mouse.up(); await pg.waitForTimeout(300);
   const order1 = await app(pg, () => window.__app.project.cuts.map(c => c.id));
-  const reorderOk = order1.indexOf("c01") > order1.indexOf("c03");
+  const bandsAfterReorder = await bands(pg);
+  const c02s = await cutStart(pg, "c02");
+  const reorderOk = order1.indexOf("c02") > order1.indexOf("c03") && bandsAfterReorder.find(x => x.id === "b02").startFrame === c02s; // 帯 b02 は c02 に追従
   // 削除
   await pg.click('.clip[data-id="c13"]'); await pg.click("#btnDelete");
   const delOk = !(await app(pg, () => window.__app.project.cuts.some(c => c.id === "c13")));
@@ -103,17 +133,34 @@ await T("T-02", async () => {
   await pg.click('.clip[data-id="c02"]');
   await (await pg.$('.clip[data-id="c02"]')).scrollIntoViewIfNeeded();
   const h = await (await pg.$('.clip[data-id="c02"] .h.r')).boundingBox();
-  await pg.mouse.move(h.x + 9, h.y + 40); await pg.mouse.down(); await pg.mouse.move(h.x + 9 - 16, h.y + 40, { steps: 5 }); await pg.mouse.up();
+  const px = await app(pg, () => window.__app.PX);
+  await pg.mouse.move(h.x + 9, h.y + 40); await pg.mouse.down(); await pg.mouse.move(h.x + 9 - 10 * px, h.y + 40, { steps: 5 }); await pg.mouse.up();
   await pg.click('#detail button[data-t="in,1"]');
   const c02 = await app(pg, () => window.__app.project.cuts.find(c => c.id === "c02"));
   const trimOk = c02.trimOutFrame === 50 && c02.trimInFrame === 1;
-  // テロップ修正
-  await pg.click('.clip[data-id="c03"]');
+  // テロップ文の修正（帯 b03 を選んで入力）
+  await pg.click('.band[data-id="b03"]');
   await pg.fill("#telopText", "オリーブオイルでじっくり炒める");
   const overlay = await pg.innerText("#telopOverlay");
   await pg.click("#detail h3"); await pg.waitForTimeout(300);
-  const c03 = await app(pg, () => window.__app.project.cuts.find(c => c.id === "c03"));
-  const telopOk = c03.telop.text === "オリーブオイルでじっくり炒める" && c03.needsRerender === true && overlay === "オリーブオイルでじっくり炒める";
+  const b03 = await bandOf(pg, "b03");
+  const c03nr = await app(pg, () => window.__app.needsRender("c03"));
+  const telopOk = b03.text === "オリーブオイルでじっくり炒める" && c03nr && overlay === "オリーブオイルでじっくり炒める";
+  // テロップ帯のドラッグ移動と端ドラッグ伸縮（b11：左隣の b10 との間に c11 の分の空きがある）
+  const b11a = await bandOf(pg, "b11");
+  await dragFrames(pg, '.band[data-id="b11"]', -10);
+  const b11b = await bandOf(pg, "b11");
+  await dragFrames(pg, '.band[data-id="b11"] .bh.r', 5);
+  const b11c = await bandOf(pg, "b11");
+  const bandDragOk = b11b.startFrame === b11a.startFrame - 10 && b11b.endFrame === b11a.endFrame - 10 && b11c.startFrame === b11b.startFrame && b11c.endFrame === b11b.endFrame + 5;
+  // テロップ帯の追加と削除（c11 を選んで追加）
+  await pg.click('.clip[data-id="c11"]');
+  await pg.click("#btnAddBand"); await pg.fill("#telopText", "盛り付ける"); await pg.click("#detail h3"); await pg.waitForTimeout(200);
+  const added = (await bands(pg)).find(x => x.text === "盛り付ける");
+  const c11s = await cutStart(pg, "c11");
+  if (added) { await pg.click(`.band[data-id="${added.id}"]`); await pg.click("#btnDelBand"); }
+  const removed = !(await bands(pg)).some(x => x.text === "盛り付ける");
+  const addDelOk = !!added && added.anchorCutId === "c11" && added.startFrame === c11s && added.endFrame === b11b.startFrame && removed;
   // ズーム調整（スライダーと中心タップ）
   await pg.click('.clip[data-id="c04"]');
   await pg.$eval("#zRate", el => { el.value = "0.03"; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change")); });
@@ -147,10 +194,10 @@ await T("T-02", async () => {
   }
   const renderOk = ["c03", "c04"].every(id => renders[id]?.status === "ok" && !renders[id].reasons.length);
   const burnOk = burn.telopBand > burn.upperC03 + 1 && burn.zoomEnd > burn.zoomStart + 1;
-  const all = reorderOk && delOk && trimOk && telopOk && zoomOk && errors.length === 0 && renderOk && !ex.blocked && burnOk;
+  const all = reorderOk && delOk && trimOk && telopOk && bandDragOk && addDelOk && zoomOk && errors.length === 0 && renderOk && !ex.blocked && burnOk;
   rec("T-02", all ? "合格（PC参考）" : "不合格",
-    `並べ替え=${reorderOk}、削除=${delOk}、トリム=${trimOk}（out 60→${c02.trimOutFrame}、in 0→${c02.trimInFrame}）、テロップ修正=${telopOk}（入力中はDOM重ね表示）、ズーム調整=${zoomOk}（${c04.zoom.ratePerSec}、中心 ${c04.zoom.centerX},${c04.zoom.centerY}）。確定後の再レンダリング：c03 ${renders.c03?.status}（${renders.c03?.ms}ms、照合1〜3 ${renders.c03?.reasons?.length ? "不一致" : "一致"}）、c04 ${renders.c04?.status}（${renders.c04?.ms}ms、照合1〜3 ${renders.c04?.reasons?.length ? "不一致" : "一致"}）、タイムライン表示「${flags.join("・")}」。書き出し=${ex.blocked ? "ブロック" : ex.result}。焼き込みの確認（書き出しとZIPのsegmentFinalの差分平均）：c03 テロップ帯 ${burn.telopBand}／テロップ外 ${burn.upperC03}、c04 上部 起点 ${burn.zoomStart}／終点 ${burn.zoomEnd}（画像は T02_c03_telop.png、T02_c04_zoom_end.png）。コンソールエラー${errors.length}件${errors.length ? `（${errors.join(" / ")}）` : ""}。素材は約52MBのダミー（61MB条件はiPhone実機で確認）`,
-    { order0, order1, errors, renders, burn });
+    `並べ替え=${reorderOk}（帯 b02 が c02 に追従）、削除=${delOk}、トリム=${trimOk}（out 60→${c02.trimOutFrame}、in 0→${c02.trimInFrame}）、テロップ文修正=${telopOk}（入力中はDOM重ね表示）、帯のドラッグ移動と端ドラッグ伸縮=${bandDragOk}（b11 ${b11a.startFrame}〜${b11a.endFrame}f → 移動 ${b11b.startFrame}〜${b11b.endFrame}f → 伸縮 ${b11c.startFrame}〜${b11c.endFrame}f）、帯の追加と削除=${addDelOk}（${added ? `${added.id} ${added.startFrame}〜${added.endFrame}f、anchor ${added.anchorCutId}` : "追加されず"}）、ズーム調整=${zoomOk}（${c04.zoom.ratePerSec}、中心 ${c04.zoom.centerX},${c04.zoom.centerY}）。確定後の再レンダリング：c03 ${renders.c03?.status}（${renders.c03?.ms}ms、照合1〜3 ${renders.c03?.reasons?.length ? "不一致" : "一致"}）、c04 ${renders.c04?.status}（${renders.c04?.ms}ms、照合1〜3 ${renders.c04?.reasons?.length ? "不一致" : "一致"}）、タイムライン表示「${flags.join("・")}」。書き出し=${ex.blocked ? "ブロック" : ex.result}。焼き込みの確認（書き出しとZIPのsegmentFinalの差分平均）：c03 テロップ帯 ${burn.telopBand}／テロップ外 ${burn.upperC03}、c04 上部 起点 ${burn.zoomStart}／終点 ${burn.zoomEnd}（画像は T02_c03_telop.png、T02_c04_zoom_end.png）。コンソールエラー${errors.length}件${errors.length ? `（${errors.join(" / ")}）` : ""}。素材は約52MBのダミー（61MB条件はiPhone実機で確認）`,
+    { order0, order1, errors, renders, burn, bandsAfterReorder });
   await ctx.close();
 });
 
@@ -187,16 +234,17 @@ await T("T-05", async () => {
   await loadZip(pg, "normal"); await pg.click("#btnStart");
   await app(pg, () => { const S = window.__app; });
   await pg.click('.clip[data-id="c05"]'); await pg.click("#btnDelete");
-  await pg.click('.clip[data-id="c02"]'); await pg.fill("#telopText", "にんにくを丁寧に潰す"); await pg.click("#detail h3");
+  await editBand(pg, "b02", "にんにくを丁寧に潰す");
   await app(pg, () => window.__flushSave());
-  const before = await app(pg, () => window.__app.project.cuts.map(c => [c.id, c.telop?.text ?? null]));
+  const snapOf = () => app(pg, () => ({ cuts: window.__app.project.cuts.map(c => c.id), bands: window.__app.project.telopBands.map(b => [b.id, b.text, b.startFrame, b.endFrame]) }));
+  const before = await snapOf();
   await pg.reload();
   await pg.waitForSelector("#draftCard:not([hidden])", { timeout: 5000 });
   const crashDlg = await pg.isVisible("#dlg[open]");
   await pg.click("#draftList button[data-gen]");
-  const after = await app(pg, () => window.__app.project.cuts.map(c => [c.id, c.telop?.text ?? null]));
+  const after = await snapOf();
   const ok = JSON.stringify(before) === JSON.stringify(after);
-  rec("T-05", ok ? "合格（PC参考）" : "不合格", `再読み込み後に下書き（最新の世代）から再開し、カット構成とテロップが一致=${ok}（${after.length}カット）。正常終了扱いのため復旧ダイアログは出ない（表示=${crashDlg}）。再開後はセグメント未リンクで、受け渡しZIPの再読み込みを促す。PWA再起動はiPhoneで要確認`, { before, after });
+  rec("T-05", ok ? "合格（PC参考）" : "不合格", `再読み込み後に下書き（最新の世代）から再開し、カット構成とテロップ帯が一致=${ok}（${after.cuts.length}カット、帯${after.bands.length}本。c05 削除で帯 b05 も削除）。正常終了扱いのため復旧ダイアログは出ない（表示=${crashDlg}）。再開後はセグメント未リンクで、受け渡しZIPの再読み込みを促す。PWA再起動はiPhoneで要確認`, { before, after });
   await ctx.close();
 });
 
@@ -263,17 +311,17 @@ await T("T-11", async () => {
   await pg.click('.clip[data-id="c02"]');
   await (await pg.$('.clip[data-id="c02"]')).scrollIntoViewIfNeeded();
   const h = await (await pg.$('.clip[data-id="c02"] .h.l')).boundingBox();
-  await pg.mouse.move(h.x + 9, h.y + 40); await pg.mouse.down(); await pg.mouse.move(h.x + 400, h.y + 40, { steps: 10 }); await pg.mouse.up();
+  await pg.mouse.move(h.x + 9, h.y + 40); await pg.mouse.down(); await pg.mouse.move(h.x + 300, h.y + 40, { steps: 10 }); await pg.mouse.up();
   const c02 = await app(pg, () => window.__app.project.cuts.find(c => c.id === "c02"));
   // 全カット削除
   const n = await app(pg, () => window.__app.project.cuts.length);
   let zeroDlg = "";
   for (let i = 0; i < n + 3; i++) {
-    while (await pg.isVisible("#dlg[open]")) { const d = await pg.innerText("#dlgBody"); if (d.includes("0件")) zeroDlg = d; await pg.click('#dlgBtns button[value="yes"]'); await pg.waitForTimeout(100); }
+    while (await pg.isVisible("#dlg[open]")) { const d = await pg.innerText("#dlgBody"); if (d.includes("0件")) zeroDlg = d; await pg.click('#dlgBtns button:last-child'); await pg.waitForTimeout(100); }
     if (!(await app(pg, () => window.__app.project.cuts.length))) break;
     await pg.click("#btnDelete"); await pg.waitForTimeout(150);
   }
-  while (await pg.isVisible("#dlg[open]")) { const d = await pg.innerText("#dlgBody"); if (d.includes("0件")) zeroDlg = d; await pg.click('#dlgBtns button[value="yes"]'); await pg.waitForTimeout(100); }
+  while (await pg.isVisible("#dlg[open]")) { const d = await pg.innerText("#dlgBody"); if (d.includes("0件")) zeroDlg = d; await pg.click('#dlgBtns button:last-child'); await pg.waitForTimeout(100); }
   await pg.click('.tab[data-screen="qc"]');
   const left = await app(pg, () => window.__app.project.cuts.length);
   const disabled = await pg.isDisabled("#btnExport"), bl = await pg.innerText("#blockers");
@@ -289,9 +337,9 @@ await T("T-12", async () => {
   let pg = ctx.pages()[0] ?? await ctx.newPage();
   await pg.goto(URL0);
   await loadZip(pg, "normal"); await pg.click("#btnStart");
-  await pg.click('.clip[data-id="c04"]'); await pg.fill("#telopText", "唐辛子をひとつまみ加える"); await pg.click("#detail h3");
+  await editBand(pg, "b04", "唐辛子をひとつまみ加える");
   await pg.waitForTimeout(5500); // 自動保存（最大5秒間隔）を待つ
-  const before = await app(pg, () => window.__app.project.cuts.map(c => [c.id, c.telop?.text ?? null]));
+  const before = await app(pg, () => window.__app.project.telopBands.map(b => [b.id, b.text]));
   // 強制終了：ブラウザのプロセスをSIGKILLする（pagehideは発火しない）
   try { execFileSync("pkill", ["-9", "-f", "--", `--user-data-dir=${dir}`]); } catch {}
   await new Promise(r => setTimeout(r, 1500));
@@ -301,7 +349,7 @@ await T("T-12", async () => {
   const dlg = await pg.waitForSelector("#dlg[open]", { timeout: 5000 }).then(() => pg.innerText("#dlgBody")).catch(() => "");
   const shown = /前回の作業を復旧しますか/.test(dlg);
   if (shown) { await pg.click('#dlgBtns button.primary'); await pg.waitForFunction(() => window.__app.project, null, { timeout: 10000 }); }
-  const after = await app(pg, () => window.__app.project?.cuts.map(c => [c.id, c.telop?.text ?? null]));
+  const after = await app(pg, () => window.__app.project?.telopBands.map(b => [b.id, b.text]));
   const ok = shown && JSON.stringify(before) === JSON.stringify(after);
   rec("T-12", ok ? "合格（PC参考）" : "不合格", `プロセス強制終了後の起動で復旧ダイアログを最初に表示=${shown}、直前の自動保存時点（テロップ修正済み）まで復旧=${JSON.stringify(before) === JSON.stringify(after)}。iPhoneのPWA強制終了は実機で要確認`, { dlg });
   await ctx.close();
@@ -419,11 +467,11 @@ await T("T-19", async () => {
 await T("T-20", async () => {
   const { ctx, pg } = await fresh();
   await loadZip(pg, "longtelop"); await pg.click("#btnStart");
-  const warnColor = await pg.$eval('.clip[data-id="c02"]', el => el.classList.contains("telopwarn") ? el.innerText : null);
+  const warnColor = await pg.$eval('.band[data-id="b02"]', el => el.classList.contains("warn") ? el.innerText : null);
   const ex = await exportNow(pg);
-  const it = ex.qc.find(x => x.checkId === "telop-rate-c02");
+  const it = ex.qc.find(x => x.checkId === "telop-rate-b02");
   const ok = !!warnColor && it?.status === "warn" && /文字\/秒/.test(it.detail);
-  rec("T-20", ok ? "合格（PC参考）" : "不合格", `タイムラインの警告色=${!!warnColor}（${warnColor?.replace(/\s+/g, " ")}）、検品リスト：${it?.status}「${it?.detail}」`, {});
+  rec("T-20", ok ? "合格（PC参考）" : "不合格", `帯 b02 の警告色=${!!warnColor}（${warnColor?.replace(/\s+/g, " ")}）、検品リスト：${it?.status}「${it?.detail}」`, {});
   await ctx.close();
 });
 await T("T-21", async () => {
@@ -439,18 +487,24 @@ await T("T-21", async () => {
 // ---------- T-23 ----------
 await T("T-23", async () => {
   const { ctx, pg } = await fresh();
-  const r2 = await loadZip(pg, "v2");
-  const conv = /schemaVersion 2 → 3/.test(r2.report);
+  const r3 = await loadZip(pg, "v3");
+  const conv3 = /schemaVersion 3 → 4/.test(r3.report);
   await pg.click("#btnStart");
   const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnSaveJson")]);
   const saved = JSON.parse(fs.readFileSync(await dl.path(), "utf-8"));
   const name = dl.suggestedFilename();
   await ctx.close();
+  const zip4 = JSON.parse(execFileSync("unzip", ["-p", `${FX}/normal.zip`, "project.json"]).toString());
+  const bandsSame = JSON.stringify(saved.telopBands) === JSON.stringify(zip4.telopBands) && saved.cuts.every(c => !("telop" in c));
+  const c2 = await fresh();
+  const r2 = await loadZip(c2.pg, "v2");
+  await c2.ctx.close();
+  const conv = /schemaVersion 2 → 3/.test(r2.report) && /schemaVersion 3 → 4/.test(r2.report) && r2.startVisible;
   const b = await fresh();
   const r1 = await loadZip(b.pg, "v1");
   await b.ctx.close();
   const v1Rejected = /読み込みを拒否しました/.test(r1.report) && /schemaVersion 1/.test(r1.report) && !r1.startVisible;
-  rec("T-23", conv && saved.schemaVersion === 3 && saved.summaryScreen.needsRerender === false && v1Rejected ? "合格（PC参考。v1は拒否：Q10の回答）" : "不合格", `schemaVersion 2：変換内容の表示=${conv}（「${r2.report.split("\n").find(l => l.includes("2 → 3"))}」）、保存は schemaVersion ${saved.schemaVersion}・summaryScreen.needsRerender=${saved.summaryScreen.needsRerender}、別名「${name}」で書き出し（元ファイルは変更しない）。schemaVersion 1：拒否=${v1Rejected}「${r1.report.split("\n").slice(2, 3).join("")}」`, {});
+  rec("T-23", conv3 && conv && saved.schemaVersion === 4 && bandsSame && v1Rejected ? "合格（PC参考。v1は拒否：Q10の回答）" : "不合格", `schemaVersion 3：変換内容の表示=${conv3}（「${r3.report.split("\n").find(l => l.includes("3 → 4"))}」）、保存は schemaVersion ${saved.schemaVersion}、帯 ${saved.telopBands.length}本が v4 の正常版と一致・カットの telop 項目なし=${bandsSame}、別名「${name}」で書き出し（元ファイルは変更しない）。schemaVersion 2：2→3 と 3→4 の両方の変換内容を表示して開ける=${conv}。schemaVersion 1：拒否=${v1Rejected}「${r1.report.split("\n").slice(2, 3).join("")}」`, {});
 });
 
 // ---------- T-27 ----------
@@ -458,17 +512,17 @@ await T("T-27", async () => {
   const { ctx, pg } = await fresh();
   await loadZip(pg, "longtelop"); await pg.click("#btnStart");
   let ex = await exportNow(pg);
-  await pg.fill('input[data-note="telop-rate-c02"]', "意図的に長い");
-  await pg.click('#qcList button[data-ack="telop-rate-c02"]');
+  await pg.fill('input[data-note="telop-rate-b02"]', "意図的に長い");
+  await pg.click('#qcList button[data-ack="telop-rate-b02"]');
   const acked = await app(pg, () => window.__app.project.qcAcknowledgements.map(a => ({ ...a })));
-  await pg.click('.tab[data-screen="edit"]'); await pg.click('.clip[data-id="c02"]');
+  await pg.click('.tab[data-screen="edit"]');
   // 修正後も14文字/秒を超える文（表示2.0秒で29文字以上）にする
-  await pg.fill("#telopText", "にんにくを包丁の腹でしっかり潰してから細かく刻んで香りを引き出していく"); await pg.click("#detail h3");
+  await editBand(pg, "b02", "にんにくを包丁の腹でしっかり潰してから細かく刻んで香りを引き出していく");
   const afterEdit = await app(pg, () => window.__app.project.qcAcknowledgements.map(a => ({ ...a })));
   await waitRenders(pg);
   const ex2 = await exportNow(pg);
-  const again = ex2.qc?.find(x => x.checkId === "telop-rate-c02");
-  const againUnacked = again?.status === "warn" && await pg.$('#qcList button[data-ack="telop-rate-c02"]') !== null;
+  const again = ex2.qc?.find(x => x.checkId === "telop-rate-b02");
+  const againUnacked = again?.status === "warn" && await pg.$('#qcList button[data-ack="telop-rate-b02"]') !== null;
   await ctx.close();
   // 後半：silence-range の確認済みを、書き出しの再実行で失効させる
   const b = await fresh();
@@ -480,12 +534,12 @@ await T("T-27", async () => {
   const acks2 = await b.pg.evaluate(() => window.__app.project.qcAcknowledgements);
   const unackedAgain = await b.pg.$(`#qcList button[data-ack="${sil.checkId}"]`) !== null;
   await b.ctx.close();
-  const inv1 = afterEdit.find(a => a.checkId === "telop-rate-c02");
+  const inv1 = afterEdit.find(a => a.checkId === "telop-rate-b02");
   const inv2 = acks2.find(a => a.checkId === sil.checkId);
   const part1 = !!inv1?.invalidatedAt && /テロップ文の修正/.test(inv1.invalidatedReason) && !ex2.blocked && againUnacked;
   const part2 = !!inv2?.invalidatedAt && /書き出しの再実行/.test(inv2.invalidatedReason) && unackedAgain;
   rec("T-27", part1 && part2 ? "合格（PC参考）" : "不合格",
-    `テロップ修正で telop-rate-c02 の記録が失効（invalidatedAt ${inv1?.invalidatedAt}、理由「${inv1?.invalidatedReason}」、記録は削除されず残る）。修正後の再書き出し=${ex2.blocked ? "ブロック" : "実行"}、telop-rate-c02 が再び未確認の警告として表示=${againUnacked}（${again?.detail}）。silence-range（${sil.checkId}）を確認済みにして書き出しを再実行→失効=${part2}、警告は再び未確認として表示=${unackedAgain}`, { acked, afterEdit, acks2 });
+    `帯 b02 の文の修正で telop-rate-b02 の記録が失効（invalidatedAt ${inv1?.invalidatedAt}、理由「${inv1?.invalidatedReason}」、記録は削除されず残る）。修正後の再書き出し=${ex2.blocked ? "ブロック" : "実行"}、telop-rate-b02 が再び未確認の警告として表示=${againUnacked}（${again?.detail}）。silence-range（${sil.checkId}）を確認済みにして書き出しを再実行→失効=${part2}、警告は再び未確認として表示=${unackedAgain}`, { acked, afterEdit, acks2 });
 });
 
 // ---------- 追加の確認：音声不足（apad）／速度1.5倍超 ----------
@@ -522,9 +576,9 @@ await T("追加-タグ", async () => {
   await loadZip(pg, "tagmismatch"); await pg.click("#btnStart");
   const ex = await exportNow(pg);
   const tg = ex.qc.filter(x => x.id === "telop-tag-match");
-  const hit = tg.find(x => x.checkId === "telop-tag-match-c03");
+  const hit = tg.find(x => x.checkId === "telop-tag-match-b03");
   const ok = hit?.status === "warn" && tg.filter(x => x.status === "warn").length === 1;
-  rec("追加-タグ", ok ? "確認済み" : "不合格", `c03 のテロップをタグを含まない文に変えたJSON：${hit?.status}「${hit?.detail}」。警告 ${tg.filter(x => x.status === "warn").length}件／判定 ${tg.length}件（Q8）`, {});
+  rec("追加-タグ", ok ? "確認済み" : "不合格", `帯 b03（c03 に重なる）の文をタグを含まない文に変えたJSON：${hit?.status}「${hit?.detail}」。警告 ${tg.filter(x => x.status === "warn").length}件／判定 ${tg.length}件（Q8）`, {});
   await ctx.close();
 });
 await T("追加-尺", async () => {
@@ -562,14 +616,14 @@ await T("追加-即時保存", async () => {
   await loadZip(pg, "normal"); await pg.click("#btnStart");
   await app(pg, () => window.__flushSave());
   await pg.waitForTimeout(300);
-  await pg.click('.clip[data-id="c02"]'); await pg.fill("#telopText", "にんにくを軽く潰す"); await pg.click("#detail h3");
+  await editBand(pg, "b02", "にんにくを軽く潰す");
   // 5秒の間引きを待たずに、画面を隠す通知だけで保存されるか
   await pg.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
   await pg.waitForTimeout(800);
   const latest = await pg.evaluate(async () => {
     const db = await new Promise(r => { const q = indexedDB.open("reel-editor", 1); q.onsuccess = () => r(q.result); });
     const all = await new Promise(r => { const q = db.transaction("generations").objectStore("generations").getAll(); q.onsuccess = () => r(q.result); });
-    const g = all.sort((a, b) => b.seq - a.seq)[0]; return g.snapshot.project.cuts.find(c => c.id === "c02").telop.text;
+    const g = all.sort((a, b) => b.seq - a.seq)[0]; return g.snapshot.project.telopBands.find(b => b.id === "b02").text;
   });
   rec("追加-即時保存", latest === "にんにくを軽く潰す" ? "確認済み" : "不合格", `テロップ修正の直後（5秒の間引きの途中）に画面を隠す通知を送ると、最新の世代に修正が保存された=${latest === "にんにくを軽く潰す"}（Q13）`, {});
   await ctx.close();
@@ -578,7 +632,7 @@ await T("追加-再開", async () => {
   // テロップとまとめ画面を修正→プロジェクトJSONを保存→新しいページでZIP＋JSONを開く→needsRerender のものが再レンダリングされる
   const { ctx, pg } = await fresh();
   await loadZip(pg, "normal"); await pg.click("#btnStart");
-  await pg.click('.clip[data-id="c05"]'); await pg.fill("#telopText", "タコを入れて混ぜる"); await pg.click("#detail h3");
+  await editBand(pg, "b05", "タコを入れて混ぜる");
   await pg.click(".clip.summary"); await pg.fill('input[data-line="2"]', "合計 380円（1人前）"); await pg.click("#detail h3");
   const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnSaveJson")]);
   const jsonPath = `${OUT}/resume_project.json`; await dl.saveAs(jsonPath);
@@ -587,7 +641,7 @@ await T("追加-再開", async () => {
   const b = await fresh();
   await loadZip(b.pg, "normal");
   await b.pg.setInputFiles("#inJson", jsonPath);
-  await b.pg.waitForFunction(() => window.__app.project?.cuts.find(c => c.id === "c05")?.needsRerender, null, { timeout: 120000 });
+  await b.pg.waitForFunction(() => window.__app.project?.cuts.find(c => c.id === "c05")?.needsRerender && window.__app.project.telopBands.find(x => x.id === "b05").text === "タコを入れて混ぜる", null, { timeout: 120000 });
   const renders = await waitRenders(b.pg);
   const report = await b.pg.innerText("#report");
   await b.pg.click("#btnStart");
@@ -602,7 +656,7 @@ await T("追加-改行", async () => {
   // Q16：本人が入れた改行だけで改行し、はみ出る行は編集画面で注意を出す
   const { ctx, pg, errors } = await fresh();
   await loadZip(pg, "normal"); await pg.click("#btnStart");
-  await pg.click('.clip[data-id="c03"]');
+  await pg.click('.band[data-id="b03"]');
   await pg.fill("#telopText", "オリーブオイルでじっくり炒める");
   await pg.waitForTimeout(300);
   const longNote = await pg.innerText("#telopFit");
@@ -620,8 +674,8 @@ await T("追加-改行", async () => {
     const start = await app(pg, () => { let a = 0; for (const c of window.__app.project.cuts) { if (c.id === "c03") return a; a += c.trimOutFrame - c.trimInFrame; } });
     png = `${OUT}/Q16_c03_two_lines.png`; savePng(outPath, start + 40, png);
   }
-  const ok = /はみ出します：1行目（15文字/.test(longNote) && /入力したとおり/.test(twoNote) && /15文字／/.test(rate) && !ex.blocked && errors.length === 0;
-  rec("追加-改行", ok ? "確認済み" : "不合格", `1行15文字：「${longNote}」。改行入り（8文字＋7文字）：「${twoNote}」。文字数は改行を除いて数える（${rate.match(/\d+文字／[\d.]+秒＝[\d.]+文字\/秒/)?.[0]}）。再レンダリング後の書き出し=${ex.blocked ? "ブロック" : "実行"}（画像 Q16_c03_two_lines.png）（Q16）`, {});
+  const ok = /はみ出します：1行目（15文字/.test(longNote) && /入力したとおり/.test(twoNote) && /15文字 ÷/.test(rate) && !ex.blocked && errors.length === 0;
+  rec("追加-改行", ok ? "確認済み" : "不合格", `1行15文字：「${longNote}」。改行入り（8文字＋7文字）：「${twoNote}」。文字数は改行を除いて数える（${rate.match(/\d+文字 ÷ [\d.]+秒＝[\d.]+文字\/秒/)?.[0]}）。再レンダリング後の書き出し=${ex.blocked ? "ブロック" : "実行"}（画像 Q16_c03_two_lines.png）（Q16）`, {});
   await ctx.close();
 });
 await T("追加-ズーム中心", async () => {
@@ -634,6 +688,169 @@ await T("追加-ズーム中心", async () => {
   const ok = out.filter(x => x.shifted).map(x => x.cx).join(",") === "0.36,0.3,0";
   rec("追加-ズーム中心", ok ? "確認済み" : "不合格", `総倍率1.06でのずれ量と警告：${out.map(x => `中心X ${x.cx}→ずれ ${x.shift.toFixed(3)}${x.shifted ? "（警告）" : ""}`).join("、")}（Q17：0.1以上で警告）`, out);
   await ctx.close();
+});
+
+// ---------- T-28 / T-29（v1.4：テロップ帯。ダミー素材でのPC版） ----------
+// 書き出しファイルの指定フレームのテロップ領域（下部）が、テロップのない segmentBase の同じフレームとどれだけ違うか
+const tmpSegs = {};
+function segFile(id, kind) {
+  const key = `${id}_${kind}`;
+  if (!tmpSegs[key]) { const d = fs.mkdtempSync(`${OUT}/seg_`); execFileSync("unzip", ["-o", "-q", `${FX}/normal.zip`, `segments/${key}.mp4`, "-d", d]); tmpSegs[key] = `${d}/segments/${key}.mp4`; }
+  return tmpSegs[key];
+}
+// pos：{cutId: {start, inF}}。f：書き出しファイルのフレーム番号
+function telopDiff(out, pos, cutId, f) {
+  const o = frameRaw(out, f), z = frameRaw(segFile(cutId, "base"), pos[cutId].inF + f - pos[cutId].start);
+  return { band: +regionDiff(o, z, 270, 300, 420).toFixed(2), upper: +regionDiff(o, z, 270, 0, 250).toFixed(2) };
+}
+// ズームのあるカットは画面全体が segmentBase と違うため、テロップ領域の差が上部の差より1.0以上大きいことで判定する
+const hasTelop = (d) => d.band - d.upper > 1.0;
+async function cutPos(pg) {
+  const cuts = await app(pg, () => window.__app.project.cuts.map(c => ({ id: c.id, d: c.trimOutFrame - c.trimInFrame, inF: c.trimInFrame })));
+  let a = 0; const pos = {}; for (const c of cuts) { pos[c.id] = { start: a, inF: c.inF, d: c.d }; a += c.d; } return pos;
+}
+async function exportAndSave(pg, name) {
+  const ex = await exportNow(pg);
+  if (ex.blocked || !/書き出しました/.test(ex.result)) return { ex, out: null, plan: null, log: "" };
+  const out = `${OUT}/${name}.mp4`;
+  const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnShareOut")]); await dl.saveAs(out);
+  const [dl2] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnSaveLog")]);
+  const log = fs.readFileSync(await dl2.path(), "utf-8");
+  const plan = await app(pg, () => window.__app.lastExportPlan);
+  return { ex, out, plan, log };
+}
+
+await T("T-28", async () => {
+  const { ctx, pg, errors } = await fresh();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  // b05 を削除して c05 の上を空け、b04（c04：唐辛子を加える、57f）を c05 へまたがらせる
+  await pg.click('.band[data-id="b05"]'); await pg.click("#btnDelBand");
+  const b0 = await bandOf(pg, "b04");
+  await dragFrames(pg, '.band[data-id="b04"]', 30);          // ドラッグで移動（c04→c05 にまたがる）
+  const b1 = await bandOf(pg, "b04");
+  await dragFrames(pg, '.band[data-id="b04"] .bh.r', 9);     // 右端のドラッグで伸ばす（66f＝2.2秒）
+  const b2 = await bandOf(pg, "b04");
+  const stopTip = await dragFrames(pg, '.band[data-id="b04"] .bh.r', 60); // b06 に重なる位置へ
+  const b3 = await bandOf(pg, "b04");
+  const b06 = await bandOf(pg, "b06");
+  await pg.click("#btnUndo"); await pg.waitForTimeout(200);
+  const b4 = await bandOf(pg, "b04");
+  const dragOk = b1.startFrame === b0.startFrame + 30 && b1.endFrame === b0.endFrame + 30 && b2.startFrame === b1.startFrame && b2.endFrame === b1.endFrame + 9;
+  const stopOk = b3.endFrame === b06.startFrame && /隣の帯 b06/.test(stopTip) && b4.endFrame === b2.endFrame;
+  const need = await app(pg, () => window.__app.project.cuts.filter(c => window.__app.needsRender(c.id)).map(c => c.id));
+  await waitRenders(pg);
+  const { ex, out, plan, log } = await exportAndSave(pg, "T28_output");
+  let frames = {}, frameOk = false;
+  if (out) {
+    const pos = await cutPos(pg);
+    const s = b4.startFrame, e = b4.endFrame;
+    frames = { before: telopDiff(out, pos, "c04", s - 1), first: telopDiff(out, pos, "c04", s), cross: telopDiff(out, pos, "c05", pos.c05.start), last: telopDiff(out, pos, "c05", e - 1), after: telopDiff(out, pos, "c05", e) };
+    frameOk = !hasTelop(frames.before) && hasTelop(frames.first) && hasTelop(frames.cross) && hasTelop(frames.last) && !hasTelop(frames.after);
+    savePng(out, s, `${OUT}/T28_b04_first.png`); savePng(out, e - 1, `${OUT}/T28_b04_last_on_c05.png`); savePng(out, e, `${OUT}/T28_after_b04.png`);
+  }
+  const rerendered = (plan || []).filter(x => x.rerender).map(x => x.id);
+  const planOk = rerendered.join() === "c04,c05";
+  const rate = ex.qc?.find(x => x.checkId === "telop-rate-b04"), tag = ex.qc?.find(x => x.checkId === "telop-tag-match-b04");
+  const len = b4.endFrame - b4.startFrame;
+  const rateOk = rate?.status === "pass" && rate.detail.includes(`${(len / 30).toFixed(2)}秒`);
+  const tagOk = tag?.status === "warn" && /c05（タグ タコ・入れる）不一致/.test(tag.detail);
+  const ok = dragOk && stopOk && planOk && frameOk && rateOk && tagOk && errors.length === 0;
+  rec("T-28", ok ? "合格（PC参考。ダミー素材）" : "不合格",
+    `b05 を削除し、b04 をドラッグで ${b0.startFrame}〜${b0.endFrame}f → ${b1.startFrame}〜${b1.endFrame}f（c04→c05 にまたがる）、右端ドラッグで ${b2.startFrame}〜${b2.endFrame}f（${len}f＝${(len / 30).toFixed(2)}秒）=${dragOk}。b06 に重なる位置へのドラッグは ${b3.endFrame}f で停止し、ツールチップ「${stopTip}」=${stopOk}（アンドゥで ${b4.endFrame}f に戻る）。` +
+    `再レンダリング対象：${need.join("、")}、書き出しで再レンダリングしたカット：${rerendered.join("、")}（残りはsegmentFinalのストリームコピー）=${planOk}。` +
+    `フレーム精度（書き出しとsegmentBaseのテロップ領域の差／上部の差）：開始の1つ前 ${frames.before?.band}/${frames.before?.upper}、開始 ${frames.first?.band}/${frames.first?.upper}、c05の先頭 ${frames.cross?.band}/${frames.cross?.upper}、終了の1つ前 ${frames.last?.band}/${frames.last?.upper}、終了 ${frames.after?.band}/${frames.after?.upper}=${frameOk}。` +
+    `検品：${rate?.status}「${rate?.detail}」、${tag?.status}「${tag?.detail}」。実素材（0.6秒のカット）での実施はiPhone実機で必要`,
+    { b0, b1, b2, b3, b4, need, plan, frames, log: log.split("\n").filter(l => /再レンダリング対象|テロップ帯：/.test(l)) });
+  await ctx.close();
+});
+
+await T("T-29", async () => {
+  const { ctx, pg, errors } = await fresh();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  // 帯が1フレームも掛かっていない c11 を選んで追加
+  await pg.click('.clip[data-id="c11"]');
+  await pg.click("#btnAddBand");
+  const pend = await app(pg, () => ({ ...window.__app.pendingBand }));
+  await pg.fill("#telopText", "盛り付ける"); await pg.click("#detail h3"); await pg.waitForTimeout(200);
+  const added = (await bands(pg)).find(b => b.text === "盛り付ける");
+  const c11s = await cutStart(pg, "c11");
+  const addOk = !!added && added.id === "b12" && added.anchorCutId === "c11" && added.startFrame === c11s && added.endFrame === c11s + 60;
+  // 空文のまま確定：c13（帯なし）で追加して、何も入力せずにフォーカスを外す
+  await pg.click('.clip[data-id="c13"]'); await pg.click("#btnAddBand"); await pg.click("#detail h3"); await pg.waitForTimeout(200);
+  const emptyTip = await pg.textContent("#tooltip");
+  const n1 = (await bands(pg)).length;
+  const emptyOk = n1 === 12 && /文が空のため/.test(emptyTip);
+  // 帯が重なっているカット（c03）では追加できない
+  await pg.click('.clip[data-id="c03"]'); await pg.click("#btnAddBand");
+  const fullTip = await pg.textContent("#tooltip");
+  const fullOk = fullTip === "このカットには帯を追加できません。別のカットを選んでください" && !(await app(pg, () => window.__app.pendingBand));
+  await waitRenders(pg);
+  const e1 = await exportAndSave(pg, "T29_with_band");
+  await pg.click('.tab[data-screen="edit"]');
+  // 削除→再書き出し
+  await pg.click('.band[data-id="b12"]'); await pg.click("#btnDelBand");
+  const deleted = !(await bandOf(pg, "b12"));
+  const e2 = await exportAndSave(pg, "T29_deleted");
+  await pg.click('.tab[data-screen="edit"]');
+  await pg.click("#btnUndo"); await pg.waitForTimeout(200);
+  const restored = await bandOf(pg, "b12");
+  let f = {}, frameOk = false;
+  if (e1.out && e2.out) {
+    const pos = await cutPos(pg);
+    f = { add_first: telopDiff(e1.out, pos, "c11", c11s), add_last: telopDiff(e1.out, pos, "c11", c11s + 59), del_mid: telopDiff(e2.out, pos, "c11", c11s + 30) };
+    frameOk = hasTelop(f.add_first) && hasTelop(f.add_last) && !hasTelop(f.del_mid);
+    savePng(e1.out, c11s + 30, `${OUT}/T29_c11_with_band.png`); savePng(e2.out, c11s + 30, `${OUT}/T29_c11_deleted.png`);
+  }
+  const plan1 = (e1.plan || []).filter(x => x.rerender).map(x => x.id), plan2 = (e2.plan || []).filter(x => x.rerender).map(x => x.id);
+  const ok = addOk && emptyOk && fullOk && deleted && !!restored && restored.text === "盛り付ける" && frameOk && plan1.join() === "c11" && plan2.join() === "c11" && errors.length === 0;
+  rec("T-29", ok ? "合格（PC参考。ダミー素材）" : "不合格",
+    `c11 を選んで「帯を追加」：仮の帯 ${pend.id} ${pend.startFrame}〜${pend.endFrame}f（初期長は min(66, 空き60)）→ 文を入力して確定=${addOk}。文が空のまま確定すると作られない=${emptyOk}（「${emptyTip}」）。帯が重なる c03 では「${fullTip}」=${fullOk}。` +
+    `書き出し1（帯あり）：再レンダリング ${plan1.join("、") || "なし"}、c11 の先頭・末尾フレームにテロップ（差 ${f.add_first?.band}/${f.add_first?.upper}、${f.add_last?.band}/${f.add_last?.upper}）。削除して書き出し2：再レンダリング ${plan2.join("、") || "なし"}（変更19：削除した帯が重なっていたカットは、焼き込みの除去のため再レンダリング対象）、c11 にテロップなし（差 ${f.del_mid?.band}/${f.del_mid?.upper}）=${frameOk}。削除のアンドゥで復旧=${!!restored}`,
+    { pend, added, restored, f, plan1, plan2, errors });
+  await ctx.close();
+});
+
+await T("追加-帯追従", async () => {
+  // Q19・Q26：カットの並べ替え・トリム・削除で、帯は anchorCutId のカットに追従し、重なる分だけ前の帯を詰める。1フレーム未満になる操作は止める
+  const { ctx, pg, errors } = await fresh();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  const A = (f, a) => pg.evaluate(async ([f, a]) => { const m = await import("./js/app.js"); return m[f](...a); }, [f, a]);
+  // 並べ替え：c05 を先頭へ
+  await A("reorder", ["c05", 0]);
+  const r1 = await bands(pg);
+  const reorderOk = r1.find(b => b.id === "b05").startFrame === 0 && r1.find(b => b.id === "b05").endFrame === 60 && r1.find(b => b.id === "b01").startFrame === 60 && r1.find(b => b.id === "b06").startFrame === 306;
+  await pg.click("#btnUndo"); await pg.waitForTimeout(200);
+  // トリム：c04 の out を 57→37（c05 以降が20フレーム前へ）。b04 は c04 に従って動かず、b05 と重なる20フレームを詰める
+  await pg.click('.clip[data-id="c04"]');
+  for (let i = 0; i < 20; i++) await pg.click('#detail button[data-t="out,-1"]');
+  const r2 = await bands(pg);
+  const notice = await pg.innerText("#bandNotice");
+  const b04 = r2.find(b => b.id === "b04"), b05 = r2.find(b => b.id === "b05");
+  const trimOk = b04.startFrame === 189 && b04.endFrame === 226 && b05.startFrame === 226 && b05.endFrame === 286 && /帯 b04：長さ \d+f → 37f/.test(notice);
+  // 削除：c06 を削除すると b06 も削除される。アンドゥで戻る
+  await pg.click('.clip[data-id="c06"]'); await pg.click("#btnDelete");
+  const r3 = await bands(pg); const notice3 = await pg.innerText("#bandNotice");
+  const delOk = !r3.some(b => b.id === "b06") && /帯 b06「トマトを潰す」：対応するカット c06 が削除された/.test(notice3);
+  await pg.click("#btnUndo"); await pg.waitForTimeout(200);
+  const undoOk = (await bands(pg)).some(b => b.id === "b06");
+  const acks = await app(pg, () => window.__app.project.qcAcknowledgements.length);
+  await ctx.close();
+  // 止める場合：c01 を anchor に持ち、c13 の上（740〜760f）に置いた帯があるJSONで c13 を削除すると、帯が範囲外（1フレーム未満）になる
+  const zj = JSON.parse(execFileSync("unzip", ["-p", `${FX}/normal.zip`, "project.json"]).toString());
+  zj.telopBands.push({ id: "b12", text: "範囲外テスト", startFrame: 740, endFrame: 760, position: "bottom", align: "left", anchorCutId: "c01" });
+  const jp = `${OUT}/band_beyond.json`; fs.writeFileSync(jp, JSON.stringify(zj));
+  const b = await fresh();
+  await loadZip(b.pg, "normal"); await b.pg.setInputFiles("#inJson", jp); await b.pg.waitForTimeout(1500);
+  await b.pg.click("#btnStart");
+  await b.pg.click('.clip[data-id="c13"]'); await b.pg.click("#btnDelete");
+  const dlg = await answer(b.pg, "OK", 3000);
+  const kept = await b.pg.evaluate(() => window.__app.project.cuts.some(c => c.id === "c13") && window.__app.project.telopBands.some(x => x.id === "b12"));
+  await b.ctx.close();
+  const stopOk = /帯 b12「範囲外テスト」が1フレーム未満になります/.test(dlg || "") && kept;
+  const ok = reorderOk && trimOk && delOk && undoOk && stopOk && errors.length === 0;
+  rec("追加-帯追従", ok ? "確認済み" : "不合格",
+    `並べ替え（c05を先頭へ）で b05 が 0〜60f、b01 が 60f〜へ平行移動=${reorderOk}。c04 の out を20フレーム詰めると、b04 は動かず b05 が20フレーム前へ、重なる分 b04 を 57f→37f に詰めて表示（1フレームずつ操作したため、表示は最後の1手の分）=${trimOk}（「${notice.replace(/\s+/g, " ").slice(0, 120)}」）。c06 の削除で b06 も削除=${delOk}、アンドゥで復旧=${undoOk}。帯が1フレーム未満になる削除は止める=${stopOk}（「${(dlg || "").replace(/\s+/g, " ")}」）（Q19・Q26）`,
+    { r1, r2, r3 });
 });
 
 for (const id of ["T-06", "T-22", "T-24", "T-25"]) {

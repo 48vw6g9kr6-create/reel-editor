@@ -1,6 +1,6 @@
 {
  "blocked": false,
- "result": "書き出しました（18.0秒、22.4MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）",
+ "result": "書き出しました（18.5秒、22.4MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）",
  "qc": [
   {
    "id": "head-black-frame",
@@ -67,157 +67,157 @@
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c01",
+   "checkId": "telop-rate-b01",
    "status": "pass",
    "hard": false,
-   "detail": "c01：8文字 ÷ 2.20秒 ＝ 3.6文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b01（0〜66f）：8文字 ÷ 2.20秒 ＝ 3.6文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c02",
+   "checkId": "telop-rate-b02",
    "status": "pass",
    "hard": false,
-   "detail": "c02：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b02（66〜126f）：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c03",
+   "checkId": "telop-rate-b03",
    "status": "pass",
    "hard": false,
-   "detail": "c03：11文字 ÷ 2.10秒 ＝ 5.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b03（126〜189f）：11文字 ÷ 2.10秒 ＝ 5.2文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c04",
+   "checkId": "telop-rate-b04",
    "status": "pass",
    "hard": false,
-   "detail": "c04：7文字 ÷ 1.90秒 ＝ 3.7文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b04（189〜246f）：7文字 ÷ 1.90秒 ＝ 3.7文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c05",
+   "checkId": "telop-rate-b05",
    "status": "pass",
    "hard": false,
-   "detail": "c05：6文字 ÷ 2.00秒 ＝ 3.0文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b05（246〜306f）：6文字 ÷ 2.00秒 ＝ 3.0文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c06",
+   "checkId": "telop-rate-b06",
    "status": "pass",
    "hard": false,
-   "detail": "c06：6文字 ÷ 1.80秒 ＝ 3.3文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b06（306〜360f）：6文字 ÷ 1.80秒 ＝ 3.3文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c07",
+   "checkId": "telop-rate-b07",
    "status": "pass",
    "hard": false,
-   "detail": "c07：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b07（360〜426f）：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c08",
+   "checkId": "telop-rate-b08",
    "status": "pass",
    "hard": false,
-   "detail": "c08：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b08（426〜486f）：7文字 ÷ 2.00秒 ＝ 3.5文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c09",
+   "checkId": "telop-rate-b09",
    "status": "pass",
    "hard": false,
-   "detail": "c09：6文字 ÷ 1.90秒 ＝ 3.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b09（486〜543f）：6文字 ÷ 1.90秒 ＝ 3.2文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c10",
+   "checkId": "telop-rate-b10",
    "status": "pass",
    "hard": false,
-   "detail": "c10：6文字 ÷ 2.20秒 ＝ 2.7文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b10（543〜609f）：6文字 ÷ 2.20秒 ＝ 2.7文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-rate",
-   "checkId": "telop-rate-c12",
+   "checkId": "telop-rate-b11",
    "status": "pass",
    "hard": false,
-   "detail": "c12：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下、テロップ1件の表示 1.4〜2.2秒）"
+   "detail": "帯 b11（669〜735f）：7文字 ÷ 2.20秒 ＝ 3.2文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c01",
+   "checkId": "telop-tag-match-b01",
    "status": "pass",
    "hard": false,
-   "detail": "c01：テロップ「タコを茹でて切る」／タグ タコ・茹でる・切る。一致：タコ・切る"
+   "detail": "帯 b01「タコを茹でて切る」：c01（タグ タコ・茹でる・切る）一致：タコ・切る"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c02",
+   "checkId": "telop-tag-match-b02",
    "status": "pass",
    "hard": false,
-   "detail": "c02：テロップ「にんにくを潰す」／タグ にんにく・潰す。一致：にんにく・潰す"
+   "detail": "帯 b02「にんにくを潰す」：c02（タグ にんにく・潰す）一致：にんにく・潰す"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c03",
+   "checkId": "telop-tag-match-b03",
    "status": "pass",
    "hard": false,
-   "detail": "c03：テロップ「オリーブオイルで炒める」／タグ オリーブオイル・炒める。一致：オリーブオイル・炒める"
+   "detail": "帯 b03「オリーブオイルで炒める」：c03（タグ オリーブオイル・炒める）一致：オリーブオイル・炒める"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c04",
+   "checkId": "telop-tag-match-b04",
    "status": "pass",
    "hard": false,
-   "detail": "c04：テロップ「唐辛子を加える」／タグ 唐辛子・加える。一致：唐辛子・加える"
+   "detail": "帯 b04「唐辛子を加える」：c04（タグ 唐辛子・加える）一致：唐辛子・加える"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c05",
+   "checkId": "telop-tag-match-b05",
    "status": "pass",
    "hard": false,
-   "detail": "c05：テロップ「タコを入れる」／タグ タコ・入れる。一致：タコ・入れる"
+   "detail": "帯 b05「タコを入れる」：c05（タグ タコ・入れる）一致：タコ・入れる"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c06",
+   "checkId": "telop-tag-match-b06",
    "status": "pass",
    "hard": false,
-   "detail": "c06：テロップ「トマトを潰す」／タグ トマト・潰す。一致：トマト・潰す"
+   "detail": "帯 b06「トマトを潰す」：c06（タグ トマト・潰す）一致：トマト・潰す"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c07",
+   "checkId": "telop-tag-match-b07",
    "status": "pass",
    "hard": false,
-   "detail": "c07：テロップ「弱火で煮詰める」／タグ 煮詰める・フライパン。一致：煮詰める"
+   "detail": "帯 b07「弱火で煮詰める」：c07（タグ 煮詰める・フライパン）一致：煮詰める"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c08",
+   "checkId": "telop-tag-match-b08",
    "status": "pass",
    "hard": false,
-   "detail": "c08：テロップ「パスタを茹でる」／タグ パスタ・茹でる。一致：パスタ・茹でる"
+   "detail": "帯 b08「パスタを茹でる」：c08（タグ パスタ・茹でる）一致：パスタ・茹でる"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c09",
+   "checkId": "telop-tag-match-b09",
    "status": "pass",
    "hard": false,
-   "detail": "c09：テロップ「茹で汁を足す」／タグ 茹で汁・足す。一致：茹で汁・足す"
+   "detail": "帯 b09「茹で汁を足す」：c09（タグ 茹で汁・足す）一致：茹で汁・足す"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c10",
+   "checkId": "telop-tag-match-b10",
    "status": "pass",
    "hard": false,
-   "detail": "c10：テロップ「パンで和える」／タグ パン・和える。一致：パン・和える"
+   "detail": "帯 b10「パンで和える」：c10（タグ パン・和える）一致：パン・和える"
   },
   {
    "id": "telop-tag-match",
-   "checkId": "telop-tag-match-c12",
+   "checkId": "telop-tag-match-b11",
    "status": "pass",
    "hard": false,
-   "detail": "c12：テロップ「パセリを散らす」／タグ パセリ・散らす。一致：パセリ・散らす"
+   "detail": "帯 b11「パセリを散らす」：c12（タグ パセリ・散らす）一致：パセリ・散らす"
   },
   {
    "id": "zoom-range",

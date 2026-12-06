@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """テスト用の受け渡しZIP（ダミー素材）を生成する。Claude側のセグメント生成工程（ネイティブffmpeg）を模す。
 本人の素材は使わない。固定パラメータは仕様書v1.2 第3.2章の固定表に従う。
+既定の出力は schemaVersion 4（v1.4：テロップは telopBands）。
 
 使い方: gen_fixture.py OUT.zip [--variant NAME ...]
 variant:
@@ -15,6 +16,7 @@ variant:
   longtelop     c02 のテロップを長文にする（T-20）
   zoomedge      c08 のズーム中心を (0.0, 0.0) にする（T-21）
   shortaudio    c09 の音声を表示尺より0.2秒短くする（apad確認）
+  v3            schemaVersion 3（テロップをカットに持つ旧形式）で出力する（T-23）
   v2            schemaVersion 2 で出力する（T-23）
   v1            schemaVersion 1 で出力する（T-23）
   unknownkey    未知項目を加える（T-10）
@@ -166,8 +168,10 @@ def main():
     if "v999" in variants: proj["schemaVersion"] = 999
     if "v2" in variants:
         proj["schemaVersion"] = 2; del proj["summaryScreen"]["needsRerender"]
-    if "v1" in variants:
+    elif "v1" in variants:
         proj = to_v1(proj)
+    elif "v3" not in variants and "v999" not in variants:
+        proj = to_v4(proj)
     with open(f"{tmp}/project.json", "w", encoding="utf-8") as f:
         json.dump(proj, f, ensure_ascii=False, indent=2)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
@@ -184,9 +188,43 @@ def main():
     print(out, os.path.getsize(out))
 
 
+def to_v4(p):
+    """schemaVersion 3 → 4（仕様書v1.4 変更18 の固定の変換と同じ）：各カットの telop を、そのカットの表示区間の帯にする"""
+    q = copy.deepcopy(p); q["schemaVersion"] = 4
+    bands, a = [], 0
+    for c in q["cuts"]:
+        d = c["trimOutFrame"] - c["trimInFrame"]
+        t = c.pop("telop")
+        if t:
+            bands.append({"id": f"b{len(bands) + 1:02d}", "text": t["text"], "startFrame": a, "endFrame": a + d,
+                          "position": "bottom", "align": "left", "anchorCutId": c["id"]})
+        a += d
+    q["telopBands"] = bands
+    return q
+
+
+def to_v3(p):
+    """schemaVersion 4 → 3（テスト用の逆変換）：帯の区間がカットの表示区間と一致するものだけを、そのカットの telop に戻す"""
+    q = copy.deepcopy(p); q["schemaVersion"] = 3
+    a, by = 0, {}
+    for c in q["cuts"]:
+        d = c["trimOutFrame"] - c["trimInFrame"]; by[c["id"]] = (a, a + d); a += d
+    tel = {b["anchorCutId"]: b for b in q.pop("telopBands") if by.get(b["anchorCutId"]) == (b["startFrame"], b["endFrame"])}
+    cuts = []
+    for c in q["cuts"]:
+        b = tel.get(c["id"])
+        n = {}
+        for k, v in c.items():
+            n[k] = v
+            if k == "tags": n["telop"] = {"text": b["text"], "position": "bottom", "align": "left"} if b else None
+        cuts.append(n)
+    q["cuts"] = cuts
+    return q
+
+
 def to_v1(p):
     """v1形式（仕様書v1 第3.4章の実例の構造）。v1→v2 の変換規定の確認用"""
-    q = copy.deepcopy(p); q["schemaVersion"] = 1
+    q = copy.deepcopy(p if p["schemaVersion"] <= 3 else to_v3(p)); q["schemaVersion"] = 1
     del q["project"]["audioJoin"]; del q["qcAcknowledgements"]
     for a in q["assets"]:
         a["sizeBytes"] = 100000000; a["durationMs"] = round(a.pop("durationFrames") * 1000 / 30)

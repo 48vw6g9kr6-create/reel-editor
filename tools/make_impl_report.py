@@ -5,7 +5,7 @@ import json, sys
 
 res_path, tpl_path, out_path = sys.argv[1:4]
 d = json.load(open(res_path, encoding="utf-8"))
-order = [f"T-{i:02d}" for i in range(1, 28)] + ["追加-apad", "追加-speed", "追加-静止", "追加-タグ", "追加-尺", "追加-gainDb", "追加-フェード", "追加-即時保存", "追加-再開", "追加-改行", "追加-ズーム中心"]
+order = [f"T-{i:02d}" for i in range(1, 30)] + ["追加-帯追従", "追加-apad", "追加-speed", "追加-静止", "追加-タグ", "追加-尺", "追加-gainDb", "追加-フェード", "追加-即時保存", "追加-再開", "追加-改行", "追加-ズーム中心"]
 by = {r["id"]: r for r in d["results"]}
 rows = ["| 項目 | 結果 | 内容（自動テストの記録） |", "|---|---|---|"]
 for k in order:
