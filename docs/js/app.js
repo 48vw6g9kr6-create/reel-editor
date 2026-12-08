@@ -358,7 +358,8 @@ function renderTimeline() {
   $("tlTotal").textContent = `カット ${p.cuts.length}件＋まとめ画面／総尺 ${total}f（${(total / 30).toFixed(2)}秒）／テロップ帯 ${p.telopBands.length}本`;
 }
 
-function select(id) { if (S.selected !== id || S.selBand || S.pendingBand) { S.selected = id; S.selBand = null; S.pendingBand = null; S.seekTl = null; renderEdit(); } }
+// 再生中にカット・帯を選んだら、再生を止めてから選択する（2026-12-08 本人の回答「止めて選択」）
+function select(id) { if (play.playing) pausePreview(); if (S.selected !== id || S.selBand || S.pendingBand) { S.selected = id; S.selBand = null; S.pendingBand = null; S.seekTl = null; renderEdit(); } }
 
 // ---------------- テロップ帯（v1.4 操作4・変更19） ----------------
 // カットの列の上に帯のレーンを1本置く。帯はタイムライン座標（フレーム単位）で動かす
@@ -386,6 +387,7 @@ function placeBand(el, b) {
 const cutAt = (f) => { for (const [id, sp] of spansNow().spans) if (f >= sp.start && f < sp.end) return id; return S.project.cuts.at(-1)?.id ?? "summary"; };
 export function selectBand(id) {
   const b = bandOf(id); if (!b) return;
+  if (play.playing) pausePreview();
   S.selBand = id; S.pendingBand = null; S.selected = cutAt(b.startFrame); S.seekTl = b.startFrame;
   renderEdit();
 }
@@ -475,6 +477,7 @@ export function addBand() {
   let n = 1; while (used.has(`b${String(n).padStart(2, "0")}`)) n++;
   const len = Math.min(66, gapEnd - pos);
   S.pendingBand = { id: `b${String(n).padStart(2, "0")}`, text: "", startFrame: pos, endFrame: pos + len, position: "bottom", align: "left", anchorCutId: c.id };
+  if (play.playing) pausePreview();
   S.selBand = null; S.selected = c.id; S.seekTl = pos;
   renderEdit();
   return { added: true, band: S.pendingBand };
@@ -868,7 +871,7 @@ function playlist() {
   }
   return list;
 }
-let play = { idx: 0, playing: false, front: "vA" };
+let play = { idx: 0, playing: false, front: "vA", gen: 0 }; // gen：再生の回。止めるたびに進め、前の回の再生処理を終わらせる
 async function loadInto(vid, it) {
   const v = $(vid);
   if (!S.zip || linkMissing(it.id)) { v.removeAttribute("src"); v.load(); return false; }
@@ -939,7 +942,7 @@ $("preview").addEventListener("click", (e) => {
   setZoom(c, { centerX: +x.toFixed(2), centerY: +y.toFixed(2) });
 });
 function pausePreview() {
-  play.playing = false; $("btnPlay").textContent = "▶ 再生";
+  play.playing = false; play.gen++; $("btnPlay").textContent = "▶ 再生";
   for (const id of ["vA", "vB"]) $(id).pause();
 }
 $("chkSound").onchange = (e) => { for (const id of ["vA", "vB"]) $(id).muted = !e.target.checked; };
@@ -956,13 +959,14 @@ function unlockPreviewVideos() {
 $("btnPlay").onclick = async () => {
   if (play.playing) return pausePreview();
   unlockPreviewVideos();
-  play.playing = true; $("btnPlay").textContent = "❚❚ 停止";
+  play.playing = true; const gen = ++play.gen; $("btnPlay").textContent = "❚❚ 停止";
   await preparePreview();
-  runFrom(play.idx);
+  if (play.gen === gen) runFrom(play.idx, gen);
 };
-async function runFrom(idx) {
+async function runFrom(idx, gen) {
+  const live = () => play.playing && play.gen === gen; // 止めた後や、新しい再生が始まった後は、この回の処理を終える
   const list = playlist();
-  while (play.playing && idx < list.length) {
+  while (live() && idx < list.length) {
     const it = list[idx]; S.selected = it.id; renderTimeline();
     const v = $(play.front);
     if (!(await loadInto(play.front, it))) { $("previewMsg").textContent = `${it.id}：セグメントがありません`; await new Promise(r => setTimeout(r, 600)); idx++; continue; }
@@ -972,7 +976,7 @@ async function runFrom(idx) {
     if (list[idx + 1]) { keepUrls([it.path, list[idx + 1].path]); loadInto(other(), list[idx + 1]).catch(() => {}); }
     // 再生を拒否された場合は、待ち続けずに止めて理由を表示する（▶ でこのカットから続けて再生できる）
     const playErr = await v.play().then(() => null, (e) => e);
-    if (playErr && play.playing) {
+    if (playErr && live()) {
       pausePreview();
       $("previewMsg").textContent = `${it.id} を再生できませんでした（${playErr.name}）。▶ を押すと、このカットから続けて再生します`;
       return;
@@ -995,15 +999,15 @@ async function runFrom(idx) {
         if (it.useBase) overlaysFor(it, t - it.inF / 30);
       };
       const lastShown = () => { if (!hold) hold = setTimeout(finish, 1000 / 30 / (v.playbackRate || 1)); };
-      const onTime = () => { if (!play.playing) return finish(); if (v.currentTime >= end - 0.5 / 30) lastShown(); };
+      const onTime = () => { if (!live()) return finish(); if (v.currentTime >= end - 0.5 / 30) lastShown(); };
       const armGuard = () => {
         clearTimeout(guard);
         const left = Math.max(0, end - v.currentTime) / (v.playbackRate || 1);
-        guard = setTimeout(() => { if (v.ended || v.currentTime >= end - 1.5 / 30) finish(); else armGuard(); }, left * 1000 + 300);
+        guard = setTimeout(() => { if (!live() || v.ended || v.currentTime >= end - 1.5 / 30) finish(); else armGuard(); }, left * 1000 + 300);
       };
       const tick = (_now, meta) => {
         if (done) return;
-        if (!play.playing) return finish();
+        if (!live()) return finish();
         const t = meta?.mediaTime ?? v.currentTime;
         show(t);
         if (Math.round(t * 30) >= it.outF - 1 || v.ended) return lastShown();
@@ -1013,11 +1017,11 @@ async function runFrom(idx) {
       armGuard();
       tick();
     });
+    if (!live()) break; // 前の回の処理は、新しい回が使っている要素に触れない
     v.pause();
-    if (!play.playing) break;
     play.front = other(); idx++;
   }
-  if (play.playing) { pausePreview(); S.selected = list[0]?.id; renderEdit(); }
+  if (live()) { pausePreview(); S.selected = list[0]?.id; renderEdit(); }
 }
 
 // ---------------- プロジェクトJSONの書き出し（正本） ----------------

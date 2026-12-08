@@ -903,6 +903,39 @@ await T("追加-プレビュー境目-iOS模擬", async () => {
     `音あり・iPhoneの再生制限を模擬：${reached ? "最後まで順番どおりに再生" : `最後まで進まず（${ids.at(-1)}で${st.playing ? "止まったまま" : "停止"}）`}、拒否された play() ${st.rejected}回${st.msg ? "、表示「" + st.msg + "」" : ""}`, { ids, ...st, errors });
   await ctx.close();
 });
+// 2026-12-08 本人の報告「カットを選択すると再生できなくなる」と回答「止めて選択」：
+// 再生中にカット（または帯）をタップすると再生が止まり、そのカットが選ばれる。続けて ▶ を押すと、そのカットから最後まで再生できる
+await T("追加-再生中の選択", async () => {
+  const res = {};
+  for (const ios of [false, true]) {
+    const { ctx, pg, errors } = await fresh();
+    if (ios) { await pg.addInitScript(IOS_PLAY_POLICY); await pg.reload(); }
+    await loadZip(pg, "normal"); await pg.click("#btnStart");
+    await waitRenders(pg);
+    if (ios) await pg.check("#chkSound");
+    const st = () => pg.evaluate(() => ({ sel: window.__app.selected, playing: !/再生/.test(document.querySelector("#btnPlay").textContent),
+      moving: ["vA", "vB"].some(id => !document.getElementById(id).paused) }));
+    const steps = [];
+    await pg.click("#btnPlay"); await pg.waitForTimeout(1500);
+    await pg.click('.clip[data-id="c08"]'); await pg.waitForTimeout(800); const a = await st(); steps.push(a);
+    const cutOk = a.sel === "c08" && !a.playing && !a.moving;
+    await pg.evaluate(() => { window.__trace = []; let last = null; window.__traceTimer = setInterval(() => { const id = window.__app.selected; if (id !== last) { window.__trace.push(id); last = id; } }, 20); });
+    await pg.click("#btnPlay");
+    await pg.waitForFunction(() => /再生/.test(document.querySelector("#btnPlay").textContent), null, { timeout: 60000 }).catch(() => {});
+    const ids = await pg.evaluate(() => { clearInterval(window.__traceTimer); return window.__trace; });
+    const resumeOk = JSON.stringify(ids.slice(0, 7)) === JSON.stringify(["c08", "c09", "c10", "c11", "c12", "c13", "summary"]);
+    await pg.click("#btnPlay"); await pg.waitForTimeout(1500);
+    await pg.click('.band[data-id="b03"]'); await pg.waitForTimeout(800); const b = await st(); steps.push(b);
+    const bandOk = !b.playing && !b.moving;
+    await pg.click("#btnPlay"); await pg.waitForTimeout(2500); const c = await st(); steps.push(c);
+    const againOk = c.playing && c.moving;
+    res[ios ? "iOS模擬（音あり）" : "通常"] = { ok: cutOk && resumeOk && bandOk && againOk, cutOk, resumeOk, ids, bandOk, againOk, steps, errors };
+    await ctx.close();
+  }
+  const ok = Object.values(res).every(r => r.ok);
+  rec("追加-再生中の選択", ok ? "合格（PC参考）" : "不合格", Object.entries(res).map(([k, r]) =>
+    `${k}：再生中に c08 をタップ→停止して c08 を選択=${r.cutOk}、▶ で c08 から最後まで再生=${r.resumeOk}（${r.ids.join("→")}）、再生中に帯 b03 をタップ→停止=${r.bandOk}、続けて ▶ で再生=${r.againOk}`).join("。"), res);
+});
 await T("追加-帯追従", async () => {
   // Q19・Q26：カットの並べ替え・トリム・削除で、帯は anchorCutId のカットに追従し、重なる分だけ前の帯を詰める。1フレーム未満になる操作は止める
   const { ctx, pg, errors } = await fresh();
