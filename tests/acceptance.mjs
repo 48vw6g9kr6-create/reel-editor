@@ -870,6 +870,39 @@ await T("追加-プレビュー境目", async () => {
     `${k}：${r.playingAtEnd ? "最後まで進まず停止（" + r.ids.at(-1) + "で止まった）" : "最後まで再生"}、順序${r.orderOk ? "一致" : "不一致"}、` +
     `表示時間の超過 最大${r.maxOver.toFixed(3)}秒（基準0.3秒）${r.late.length ? "、超過：" + r.late.map(d => `${d.id} ${d.sec}秒/想定${d.exp.toFixed(3)}秒`).join(" ") : ""}`).join("。"), res);
 });
+// 2026-12-08 追加報告（iPhoneの編集画面で境目に止まる）：iPhone Safari の再生制限を模擬して確かめる。
+// 模擬の内容（WebKitの方針を簡略化したもの。実機の挙動そのものではない）：音ありの video 要素は、
+// ユーザー操作（タップ）から1秒以内に play() を呼ばれた要素だけが以後も再生でき、それ以外の play() は NotAllowedError で拒否される
+const IOS_PLAY_POLICY = () => {
+  let gestureAt = -1e9;
+  addEventListener("click", () => { gestureAt = performance.now(); }, true);
+  const orig = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (!this.muted && !this.__unlocked) {
+      if (performance.now() - gestureAt <= 1000) this.__unlocked = true;
+      else { window.__rejected = (window.__rejected || 0) + 1; return Promise.reject(new DOMException("模擬：ユーザー操作なしの音あり再生", "NotAllowedError")); }
+    }
+    return orig.call(this);
+  };
+};
+await T("追加-プレビュー境目-iOS模擬", async () => {
+  const { ctx, pg, errors } = await fresh();
+  await pg.addInitScript(IOS_PLAY_POLICY); await pg.reload();
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  await waitRenders(pg);
+  await pg.check("#chkSound");
+  const exp = await app(pg, () => [...window.__app.project.cuts.map(c => c.id), "summary"]);
+  await pg.evaluate(() => { window.__trace = []; let last = null;
+    window.__traceTimer = setInterval(() => { const id = window.__app.selected; if (id !== last) { window.__trace.push(id); last = id; } }, 20); });
+  await pg.click("#btnPlay");
+  await pg.waitForFunction(() => /再生/.test(document.querySelector("#btnPlay").textContent), null, { timeout: 90000 }).catch(() => {});
+  const ids = await pg.evaluate(() => { clearInterval(window.__traceTimer); return window.__trace; });
+  const st = await pg.evaluate(() => ({ playing: !/再生/.test(document.querySelector("#btnPlay").textContent), rejected: window.__rejected || 0, msg: document.querySelector("#previewMsg").textContent }));
+  const reached = ids.includes("summary") && JSON.stringify(ids.slice(0, exp.length)) === JSON.stringify(exp);
+  rec("追加-プレビュー境目-iOS模擬", reached && !st.playing ? "合格（PC参考・模擬）" : "不合格",
+    `音あり・iPhoneの再生制限を模擬：${reached ? "最後まで順番どおりに再生" : `最後まで進まず（${ids.at(-1)}で${st.playing ? "止まったまま" : "停止"}）`}、拒否された play() ${st.rejected}回${st.msg ? "、表示「" + st.msg + "」" : ""}`, { ids, ...st, errors });
+  await ctx.close();
+});
 await T("追加-帯追従", async () => {
   // Q19・Q26：カットの並べ替え・トリム・削除で、帯は anchorCutId のカットに追従し、重なる分だけ前の帯を詰める。1フレーム未満になる操作は止める
   const { ctx, pg, errors } = await fresh();

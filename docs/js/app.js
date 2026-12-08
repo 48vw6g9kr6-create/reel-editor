@@ -943,8 +943,19 @@ function pausePreview() {
   for (const id of ["vA", "vB"]) $(id).pause();
 }
 $("chkSound").onchange = (e) => { for (const id of ["vA", "vB"]) $(id).muted = !e.target.checked; };
+// iPhone（Safari）は、タップの処理中に play() を呼ばれた video 要素にしか、以後の音ありの再生（端末の設定によっては無音でも）を許さない。
+// プレビューは2つの video 要素を交互に使うため、タップの時点で両方に play() を呼んで許可を得ておく（2026-12-08 追加報告の修正）。
+// これがないと、2本目の要素の play() が拒否され、最初の境目で止まっていた
+function unlockPreviewVideos() {
+  for (const id of ["vA", "vB"]) {
+    const v = $(id), wasPaused = v.paused;
+    const pr = v.play(); if (pr) pr.catch(() => {});
+    if (wasPaused) v.pause();
+  }
+}
 $("btnPlay").onclick = async () => {
   if (play.playing) return pausePreview();
+  unlockPreviewVideos();
   play.playing = true; $("btnPlay").textContent = "❚❚ 停止";
   await preparePreview();
   runFrom(play.idx);
@@ -959,7 +970,13 @@ async function runFrom(idx) {
     $("previewMsg").textContent = it.useBase ? "近似プレビュー（segmentBase＋重ね表示）" : "";
     overlaysFor(it, 0);
     if (list[idx + 1]) { keepUrls([it.path, list[idx + 1].path]); loadInto(other(), list[idx + 1]).catch(() => {}); }
-    await v.play().catch(() => {});
+    // 再生を拒否された場合は、待ち続けずに止めて理由を表示する（▶ でこのカットから続けて再生できる）
+    const playErr = await v.play().then(() => null, (e) => e);
+    if (playErr && play.playing) {
+      pausePreview();
+      $("previewMsg").textContent = `${it.id} を再生できませんでした（${playErr.name}）。▶ を押すと、このカットから続けて再生します`;
+      return;
+    }
     // 境目の判定（2026-12-08 報告の修正）。requestVideoFrameCallback は新しいフレームが出たときにしか呼ばれないため、
     // 最後のフレームの後（ファイル末尾まで使うカットでは ended の後）に呼ばれず、待ち続けて境目で止まっていた。
     // 表示中のフレーム番号（mediaTime×30）が outF−1 に達したら1フレーム分表示してから次へ進む。
