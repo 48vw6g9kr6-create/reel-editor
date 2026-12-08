@@ -1,5 +1,5 @@
 {
- "at": "2026-12-06T05:38:49.825Z",
+ "at": "2026-12-08T01:02:08.095Z",
  "url": "http://localhost:8765/",
  "env": "Chromium（Playwright、ヘッドレス）",
  "results": [
@@ -15,7 +15,7 @@
   {
    "id": "T-02",
    "verdict": "合格（PC参考）",
-   "summary": "並べ替え=true（帯 b02 が c02 に追従）、削除=true、トリム=true（out 60→50、in 0→1）、テロップ文修正=true（入力中はDOM重ね表示）、帯のドラッグ移動と端ドラッグ伸縮=true（b11 658〜724f → 移動 648〜714f → 伸縮 648〜719f）、帯の追加と削除=true（b12 598〜648f、anchor c11）、ズーム調整=true（0.03、中心 0.3,0.6）。確定後の再レンダリング：c03 ok（13741ms、照合1〜3 一致）、c04 ok（12343ms、照合1〜3 一致）、タイムライン表示「再描画済・再描画済」。書き出し=書き出しました（12.6秒、16.5MB）。音声ビットレート：指定 192k／実測 192.2kbps（表示のみ）。焼き込みの確認（書き出しとZIPのsegmentFinalの差分平均）：c03 テロップ帯 5.17／テロップ外 2.76、c04 上部 起点 0.17／終点 4.86（画像は T02_c03_telop.png、T02_c04_zoom_end.png）。コンソールエラー0件。素材は約52MBのダミー（61MB条件はiPhone実機で確認）",
+   "summary": "並べ替え=true（帯 b02 が c02 に追従）、削除=true、トリム=true（out 60→50、in 0→1）、テロップ文修正=true（入力中はDOM重ね表示）、帯のドラッグ移動と端ドラッグ伸縮=true（b11 658〜724f → 移動 648〜714f → 伸縮 648〜719f）、帯の追加と削除=true（b12 598〜648f、anchor c11）、ズーム調整=true（0.03、中心 0.3,0.6）。確定後の再レンダリング：c03 ok（11743ms、照合1〜3 一致）、c04 ok（10515ms、照合1〜3 一致）、タイムライン表示「再描画済・再描画済」。書き出し=書き出しました（11.3秒、16.5MB）。音声ビットレート：指定 192k／実測 192.2kbps（表示のみ）。焼き込みの確認（書き出しとZIPのsegmentFinalの差分平均）：c03 テロップ帯 5.17／テロップ外 2.76、c04 上部 起点 0.17／終点 4.86（画像は T02_c03_telop.png、T02_c04_zoom_end.png）。コンソールエラー0件。素材は約52MBのダミー（61MB条件はiPhone実機で確認）",
    "evidence": {
     "order0": [
      "c01",
@@ -52,27 +52,27 @@
      "c02": {
       "status": "ok",
       "reasons": [],
-      "ms": 13599
+      "ms": 11833
      },
      "c03": {
       "status": "ok",
       "reasons": [],
-      "ms": 13741
+      "ms": 11743
      },
      "c11": {
       "status": "ok",
       "reasons": [],
-      "ms": 12712
+      "ms": 10912
      },
      "c12": {
       "status": "ok",
       "reasons": [],
-      "ms": 14957
+      "ms": 12267
      },
      "c04": {
       "status": "ok",
       "reasons": [],
-      "ms": 12343
+      "ms": 10515
      }
     },
     "burn": {
@@ -453,7 +453,7 @@
    "verdict": "合格（PC参考）",
    "summary": "プロセス強制終了後の起動で復旧ダイアログを最初に表示=true、直前の自動保存時点（テロップ修正済み）まで復旧=true。iPhoneのPWA強制終了は実機で要確認",
    "evidence": {
-    "dlg": "前回の作業を復旧しますか？\n\n前回は正常に終了しませんでした。自動保存（下書き）の世代から選んで復旧できます。\n\n1. 2026/12/6 5:30:17\nカット 13件／総尺 30.20秒\n2. 2026/12/6 5:30:12\nカット 13件／総尺 30.20秒"
+    "dlg": "前回の作業を復旧しますか？\n\n前回は正常に終了しませんでした。自動保存（下書き）の世代から選んで復旧できます。\n\n1. 2026/12/8 0:52:49\nカット 13件／総尺 30.20秒\n2. 2026/12/8 0:52:44\nカット 13件／総尺 30.20秒"
    }
   },
   {
@@ -544,36 +544,36 @@
   {
    "id": "T-23",
    "verdict": "合格（PC参考。v1は拒否：Q10の回答）",
-   "summary": "schemaVersion 3：変換内容の表示=true（「変換：schemaVersion 3 → 4：各カットの telop をテロップ帯に変換しました（11本：b01←c01（0〜66）、b02←c02（66〜126）、b03←c03（126〜189）、b04←c04（189〜246）、b05←c05（246〜306）、b06←c06（306〜360）、b07←c07（360〜426）、b08←c08（426〜486）、b09←c09（486〜543）、b10←c10（543〜609）、b11←c12（669〜735））。カットの telop 項目は削除しました」）、保存は schemaVersion 4、帯 11本が v4 の正常版と一致・カットの telop 項目なし=true、別名「fixture_dummy_2026-12-06_v4_20261206-053140.json」で書き出し（元ファイルは変更しない）。schemaVersion 2：2→3 と 3→4 の両方の変換内容を表示して開ける=true。schemaVersion 1：拒否=true「読み込みを拒否しました。」",
+   "summary": "schemaVersion 3：変換内容の表示=true（「変換：schemaVersion 3 → 4：各カットの telop をテロップ帯に変換しました（11本：b01←c01（0〜66）、b02←c02（66〜126）、b03←c03（126〜189）、b04←c04（189〜246）、b05←c05（246〜306）、b06←c06（306〜360）、b07←c07（360〜426）、b08←c08（426〜486）、b09←c09（486〜543）、b10←c10（543〜609）、b11←c12（669〜735））。カットの telop 項目は削除しました」）、保存は schemaVersion 4、帯 11本が v4 の正常版と一致・カットの telop 項目なし=true、別名「fixture_dummy_2026-12-06_v4_20261208-005416.json」で書き出し（元ファイルは変更しない）。schemaVersion 2：2→3 と 3→4 の両方の変換内容を表示して開ける=true。schemaVersion 1：拒否=true「読み込みを拒否しました。」",
    "evidence": {}
   },
   {
    "id": "T-27",
    "verdict": "合格（PC参考）",
-   "summary": "帯 b02 の文の修正で telop-rate-b02 の記録が失効（invalidatedAt 2026-12-06T05:32:00.849Z、理由「テロップ文の修正（帯 b02）」、記録は削除されず残る）。修正後の再書き出し=実行、telop-rate-b02 が再び未確認の警告として表示=true（帯 b02（66〜126f）：35文字 ÷ 2.00秒 ＝ 17.5文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）。14文字/秒を超えています）。silence-range（silence-range-f360）を確認済みにして書き出しを再実行→失効=true、警告は再び未確認として表示=true",
+   "summary": "帯 b02 の文の修正で telop-rate-b02 の記録が失効（invalidatedAt 2026-12-08T00:54:35.899Z、理由「テロップ文の修正（帯 b02）」、記録は削除されず残る）。修正後の再書き出し=実行、telop-rate-b02 が再び未確認の警告として表示=true（帯 b02（66〜126f）：35文字 ÷ 2.00秒 ＝ 17.5文字/秒（基準：14文字/秒以下、帯1件の表示 1.4〜2.2秒。カットの尺では判定しません）。14文字/秒を超えています）。silence-range（silence-range-f360）を確認済みにして書き出しを再実行→失効=true、警告は再び未確認として表示=true",
    "evidence": {
     "acked": [
      {
       "checkId": "telop-rate-b02",
-      "acknowledgedAt": "2026-12-06T05:32:00.657Z",
+      "acknowledgedAt": "2026-12-08T00:54:35.704Z",
       "note": "意図的に長い"
      }
     ],
     "afterEdit": [
      {
       "checkId": "telop-rate-b02",
-      "acknowledgedAt": "2026-12-06T05:32:00.657Z",
+      "acknowledgedAt": "2026-12-08T00:54:35.704Z",
       "note": "意図的に長い",
-      "invalidatedAt": "2026-12-06T05:32:00.849Z",
+      "invalidatedAt": "2026-12-08T00:54:35.899Z",
       "invalidatedReason": "テロップ文の修正（帯 b02）"
      }
     ],
     "acks2": [
      {
       "checkId": "silence-range-f360",
-      "acknowledgedAt": "2026-12-06T05:32:50.805Z",
+      "acknowledgedAt": "2026-12-08T00:55:20.601Z",
       "note": "",
-      "invalidatedAt": "2026-12-06T05:32:50.939Z",
+      "invalidatedAt": "2026-12-08T00:55:20.713Z",
       "invalidatedReason": "書き出しの再実行"
      }
     ]
@@ -641,18 +641,18 @@
   {
    "id": "追加-再開",
    "verdict": "確認済み",
-   "summary": "保存したJSON：c05.needsRerender=true、summaryScreen.needsRerender=true。ZIP＋JSONで再開→再レンダリング：c05 ok（13182ms）、まとめ画面 ok（4916ms）、照合1〜3一致。書き出し=書き出しました（18.5秒、21.6MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）。検証レポート「needsRerender のカットを segmentBase から再レンダリングして復元します：c05、まとめ画面」",
+   "summary": "保存したJSON：c05.needsRerender=true、summaryScreen.needsRerender=true。ZIP＋JSONで再開→再レンダリング：c05 ok（10866ms）、まとめ画面 ok（3993ms）、照合1〜3一致。書き出し=書き出しました（14.9秒、21.6MB）。音声ビットレート：指定 192k／実測 192.1kbps（表示のみ）。検証レポート「needsRerender のカットを segmentBase から再レンダリングして復元します：c05、まとめ画面」",
    "evidence": {
     "renders": {
      "c05": {
       "status": "ok",
       "reasons": [],
-      "ms": 13182
+      "ms": 10866
      },
      "summary": {
       "status": "ok",
       "reasons": [],
-      "ms": 4916
+      "ms": 3993
      }
     }
    }
@@ -912,6 +912,104 @@
      "c11"
     ],
     "errors": []
+   }
+  },
+  {
+   "id": "追加-継ぎ目",
+   "verdict": "合格（PC参考）",
+   "summary": "normal：映像906フレーム／想定906、映像尺30.200秒／想定30.200秒、音声30.200秒（差0.0ms）、33.3ms以外の間隔0件、アプリ検品 {\"profile-mismatch\":\"pass\",\"duration-mismatch\":\"pass\",\"av-sync-drift\":\"pass\"}。longaudio：映像906フレーム／想定906、映像尺30.200秒／想定30.200秒、音声30.200秒（差0.0ms）、33.3ms以外の間隔0件、アプリ検品 {\"profile-mismatch\":\"pass\",\"duration-mismatch\":\"pass\",\"av-sync-drift\":\"pass\"}",
+   "evidence": {
+    "normal": {
+     "ok": true,
+     "expSec": 30.2,
+     "frames": 906,
+     "intervals": 905,
+     "odd": [],
+     "nOdd": 0,
+     "vDur": 30.2,
+     "aDur": 30.2,
+     "qc": {
+      "profile-mismatch": "pass",
+      "duration-mismatch": "pass",
+      "av-sync-drift": "pass"
+     },
+     "errors": []
+    },
+    "longaudio": {
+     "ok": true,
+     "expSec": 30.2,
+     "frames": 906,
+     "intervals": 905,
+     "odd": [],
+     "nOdd": 0,
+     "vDur": 30.2,
+     "aDur": 30.2,
+     "qc": {
+      "profile-mismatch": "pass",
+      "duration-mismatch": "pass",
+      "av-sync-drift": "pass"
+     },
+     "errors": []
+    }
+   }
+  },
+  {
+   "id": "追加-プレビュー境目",
+   "verdict": "合格（PC参考）",
+   "summary": "normal：最後まで再生、順序一致、表示時間の超過 最大0.161秒（基準0.3秒）。longaudio：最後まで再生、順序一致、表示時間の超過 最大0.165秒（基準0.3秒）",
+   "evidence": {
+    "normal": {
+     "ok": true,
+     "playingAtEnd": false,
+     "orderOk": true,
+     "ids": [
+      "c01",
+      "c02",
+      "c03",
+      "c04",
+      "c05",
+      "c06",
+      "c07",
+      "c08",
+      "c09",
+      "c10",
+      "c11",
+      "c12",
+      "c13",
+      "summary",
+      "c01"
+     ],
+     "late": [],
+     "maxOver": 0.16100000000000003,
+     "total": 30.2,
+     "errors": []
+    },
+    "longaudio": {
+     "ok": true,
+     "playingAtEnd": false,
+     "orderOk": true,
+     "ids": [
+      "c01",
+      "c02",
+      "c03",
+      "c04",
+      "c05",
+      "c06",
+      "c07",
+      "c08",
+      "c09",
+      "c10",
+      "c11",
+      "c12",
+      "c13",
+      "summary",
+      "c01"
+     ],
+     "late": [],
+     "maxOver": 0.16500000000000004,
+     "total": 30.2,
+     "errors": []
+    }
    }
   },
   {
