@@ -129,7 +129,16 @@ export class Engine {
     const files = [...new Set(plan.items.map(x => x.file))];
     const idx = new Map(files.map((f, i) => [f, i]));
     const segIn = files.flatMap(f => ["-i", f]);
-    const list = ["ffconcat version 1.0", "stream", "exact_stream_id 1", ...plan.items.map(x => `file '${x.trimmedFile || x.file}'`)].join("\n") + "\n";
+    // 各ファイルの長さ（duration）を表示フレーム数から与え、30fps のフレームグリッド上に累積で並べる（2026-12-08 報告の修正）。
+    // duration がないと、連結は次のファイルの開始位置をファイル全体の長さ（音声が映像より長ければ音声の長さ）で決めるため、
+    // 継ぎ目ごとに映像の時刻が飛ぶ。累積フレーム数をマイクロ秒に丸めた値の差を使い、丸めの誤差を累積させない。
+    let cumF = 0;
+    const us = (f) => Math.round(f * 1e6 / 30);
+    const entries = plan.items.flatMap(x => {
+      const f = x.outF - x.inF, d = us(cumF + f) - us(cumF); cumF += f;
+      return [`file '${x.trimmedFile || x.file}'`, `duration ${(d / 1e6).toFixed(6)}`];
+    });
+    const list = ["ffconcat version 1.0", "stream", "exact_stream_id 1", ...entries].join("\n") + "\n";
     await this.write("list.ffconcat", new TextEncoder().encode(list));
     step?.("音量の測定（loudnorm 1パス目）");
     const g0 = this.audioGraph(plan.items.map(x => ({ ...x, input: idx.get(x.file) })), plan.fade);

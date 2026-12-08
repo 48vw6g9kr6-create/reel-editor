@@ -16,6 +16,7 @@ variant:
   longtelop     c02 のテロップを長文にする（T-20）
   zoomedge      c08 のズーム中心を (0.0, 0.0) にする（T-21）
   shortaudio    c09 の音声を表示尺より0.2秒短くする（apad確認）
+  longaudio     全セグメントの音声を映像より4フレーム（約0.133秒）長くする（継ぎ目の時間伸び再現：2026-12-08 報告）
   v3            schemaVersion 3（テロップをカットに持つ旧形式）で出力する（T-23）
   v2            schemaVersion 2 で出力する（T-23）
   v1            schemaVersion 1 で出力する（T-23）
@@ -82,6 +83,8 @@ def make_segment(path, n, frames, label, telop=None, *, crf=None, vfr=False, noa
         vf += f",drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='lt(n\\,{black})'"
     if vfr:
         vf += ",settb=1/15360,setpts='if(lt(N\\,30)\\,N*512\\,N*512+256)'"
+    if audio_short_frames < 0:  # 音声を長くする場合、-frames:v だと出力全体が映像尺で止まるため trim で映像だけ切る
+        vf += f",trim=end_frame={frames}"
     vf += ",format=yuv420p[v]"
     ad = (frames - audio_short_frames) / 30
     vol = (n % 4) * 3 - 3 + gain
@@ -102,7 +105,7 @@ def make_segment(path, n, frames, label, telop=None, *, crf=None, vfr=False, noa
             "-filter_complex", vf if noaudio else vf + ";" + af, "-map", "[v]"]
     if not noaudio:
         args += ["-map", "[a]", *AENC]
-    args += ["-frames:v", str(frames), *venc, "-movflags", "+faststart", path]
+    args += (["-frames:v", str(frames)] if audio_short_frames >= 0 else []) + [*venc, "-movflags", "+faststart", path]
     ff(args)
 
 
@@ -125,6 +128,7 @@ def main():
         if "silence" in variants and cid == "c07": kw["silent"] = True
         if "shortaudio" in variants and cid == "c09": kw["audio_short_frames"] = 6
         if "still" in variants and cid == "c13": kw["static"] = True
+        if "longaudio" in variants: kw["audio_short_frames"] = -4
         make_segment(f"{tmp}/segments/{cid}_base.mp4", i, frames, cid.upper(), None, **kw)
         fkw = dict(kw)
         if "vfr" in variants and cid == "c03": fkw["vfr"] = True
@@ -145,7 +149,8 @@ def main():
             "audio": {"gainDb": 0}, "needsRerender": False,
         })
     make_segment(f"{tmp}/segments/summary_base.mp4", 14, 90, "", None, summary_lines=[])
-    make_segment(f"{tmp}/segments/summary_final.mp4", 14, 90, "", None, summary_lines=SUMMARY_LINES, noaudio="noaudio" in variants)
+    make_segment(f"{tmp}/segments/summary_final.mp4", 14, 90, "", None, summary_lines=SUMMARY_LINES, noaudio="noaudio" in variants,
+                 audio_short_frames=-4 if "longaudio" in variants else 0)
     summary = {"type": "summary", "durationFrames": 90, "backgroundFixed": True,
                "segmentFinal": {"path": "segments/summary_final.mp4", **digest(f"{tmp}/segments/summary_final.mp4")},
                "segmentBase": {"path": "segments/summary_base.mp4", **digest(f"{tmp}/segments/summary_base.mp4")},

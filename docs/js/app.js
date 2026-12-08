@@ -960,16 +960,40 @@ async function runFrom(idx) {
     overlaysFor(it, 0);
     if (list[idx + 1]) { keepUrls([it.path, list[idx + 1].path]); loadInto(other(), list[idx + 1]).catch(() => {}); }
     await v.play().catch(() => {});
+    // 境目の判定（2026-12-08 報告の修正）。requestVideoFrameCallback は新しいフレームが出たときにしか呼ばれないため、
+    // 最後のフレームの後（ファイル末尾まで使うカットでは ended の後）に呼ばれず、待ち続けて境目で止まっていた。
+    // 表示中のフレーム番号（mediaTime×30）が outF−1 に達したら1フレーム分表示してから次へ進む。
+    // ended／timeupdate／時間切れでも必ず次へ進む。
     await new Promise((res) => {
       const end = it.outF / 30;
-      const tick = () => {
-        if (!play.playing) return res();
-        const t = v.currentTime;
+      let done = false, hold = null, guard = null;
+      const finish = () => {
+        if (done) return; done = true;
+        clearTimeout(hold); clearTimeout(guard);
+        v.removeEventListener("ended", finish); v.removeEventListener("timeupdate", onTime);
+        res();
+      };
+      const show = (t) => {
         $("playPos").textContent = `${it.id} ${Math.floor(t * 30)}f`;
         if (it.useBase) overlaysFor(it, t - it.inF / 30);
-        if (t >= end - 0.5 / 30 || v.ended) return res();
-        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
       };
+      const lastShown = () => { if (!hold) hold = setTimeout(finish, 1000 / 30 / (v.playbackRate || 1)); };
+      const onTime = () => { if (!play.playing) return finish(); if (v.currentTime >= end - 0.5 / 30) lastShown(); };
+      const armGuard = () => {
+        clearTimeout(guard);
+        const left = Math.max(0, end - v.currentTime) / (v.playbackRate || 1);
+        guard = setTimeout(() => { if (v.ended || v.currentTime >= end - 1.5 / 30) finish(); else armGuard(); }, left * 1000 + 300);
+      };
+      const tick = (_now, meta) => {
+        if (done) return;
+        if (!play.playing) return finish();
+        const t = meta?.mediaTime ?? v.currentTime;
+        show(t);
+        if (Math.round(t * 30) >= it.outF - 1 || v.ended) return lastShown();
+        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(() => tick());
+      };
+      v.addEventListener("ended", finish); v.addEventListener("timeupdate", onTime);
+      armGuard();
       tick();
     });
     v.pause();

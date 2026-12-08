@@ -810,6 +810,66 @@ await T("T-29", async () => {
   await ctx.close();
 });
 
+// 2026-12-08 報告（継ぎ目ごとの時間伸び）：セグメントの音声が映像より長い場合でも、
+// 映像は30fpsのフレームグリッド上に累積で並び（全間隔33.3ms＝CFR）、総尺は想定どおり、音声との差は33ms以内であること
+function jointTiming(file) {
+  const pts = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", file]).toString()
+    .trim().split("\n").map(Number).sort((a, b) => a - b);
+  const iv = pts.slice(1).map((t, i) => Math.round((t - pts[i]) * 1e4) / 10);
+  const odd = iv.map((d, i) => [i + 1, d]).filter(([, d]) => Math.abs(d - 1000 / 30) > 1);
+  const dur = (sel) => Number(execFileSync("ffprobe", ["-v", "error", "-select_streams", sel, "-show_entries", "stream=duration", "-of", "csv=p=0", file]).toString().trim());
+  return { frames: pts.length, intervals: iv.length, odd: odd.slice(0, 10), nOdd: odd.length, vDur: dur("v:0"), aDur: dur("a:0") };
+}
+await T("追加-継ぎ目", async () => {
+  const res = {};
+  for (const fx of ["normal", "longaudio"]) {
+    const { ctx, pg, errors } = await fresh();
+    await loadZip(pg, fx); await pg.click("#btnStart");
+    const { ex, out } = await exportAndSave(pg, `joint_${fx}`);
+    if (!out) { res[fx] = { blocked: true, ex }; await ctx.close(); continue; }
+    const q = Object.fromEntries(ex.qc.filter(x => ["duration-mismatch", "av-sync-drift", "profile-mismatch"].includes(x.id)).map(x => [x.id, x.status]));
+    const expSec = Number((ex.qc.find(x => x.id === "duration-mismatch").detail.match(/想定 ([\d.]+)秒/) || [])[1]);
+    const t = jointTiming(out);
+    const ok = t.nOdd === 0 && t.frames === Math.round(expSec * 30) && Math.abs(t.vDur - expSec) < 0.0005 && Math.abs((t.aDur - t.vDur) * 1000) <= 33 &&
+      Object.values(q).every(s => s === "pass");
+    res[fx] = { ok, expSec, ...t, qc: q, errors };
+    await ctx.close();
+  }
+  const ok = Object.values(res).every(r => r.ok);
+  rec("追加-継ぎ目", ok ? "合格（PC参考）" : "不合格", Object.entries(res).map(([k, r]) => r.blocked ? `${k}：書き出せず` :
+    `${k}：映像${r.frames}フレーム／想定${Math.round(r.expSec * 30)}、映像尺${r.vDur.toFixed(3)}秒／想定${r.expSec.toFixed(3)}秒、音声${r.aDur.toFixed(3)}秒（差${((r.aDur - r.vDur) * 1000).toFixed(1)}ms）、33.3ms以外の間隔${r.nOdd}件${r.nOdd ? "（" + r.odd.map(([i, d]) => `#${i}:${d}ms`).join(" ") + "）" : ""}、アプリ検品 ${JSON.stringify(r.qc)}`).join("。"), res);
+});
+// 2026-12-06 報告（プレビューがカットの境目で都度止まる）：再生を押したら、最後まで境目で止まらずに進むこと。
+// 各カットの表示時間（次のカットに切り替わるまで）が 表示フレーム数÷30 ＋0.3秒以内であること
+await T("追加-プレビュー境目", async () => {
+  const res = {};
+  for (const fx of ["normal", "longaudio"]) {
+    const { ctx, pg, errors } = await fresh();
+    await loadZip(pg, fx); await pg.click("#btnStart");
+    await waitRenders(pg);
+    const exp = await app(pg, () => [...window.__app.project.cuts.map(c => ({ id: c.id, f: c.trimOutFrame - c.trimInFrame })), { id: "summary", f: window.__app.project.summaryScreen.durationFrames }]);
+    const total = exp.reduce((a, x) => a + x.f, 0) / 30;
+    await pg.evaluate(() => { window.__trace = []; let last = null; const t0 = performance.now();
+      window.__traceTimer = setInterval(() => { const id = window.__app.selected; if (id !== last) { window.__trace.push({ id, t: (performance.now() - t0) / 1000 }); last = id; } }, 20); });
+    await pg.click("#btnPlay");
+    await pg.waitForFunction(() => /再生/.test(document.querySelector("#btnPlay").textContent), null, { timeout: (total * 2 + 20) * 1000 }).catch(() => {});
+    const playingAtEnd = !/再生/.test(await pg.textContent("#btnPlay"));
+    const tr = await pg.evaluate(() => { clearInterval(window.__traceTimer); const t = window.__trace; return t; });
+    const t1 = await pg.evaluate(() => (performance.now()) / 1000);
+    // 各カットの表示時間＝次のカットに切り替わった時刻との差（最後のカットは再生の終了まで）
+    const seq = tr.filter((x, i) => i > 0 || x.id); // 先頭は再生前の選択（c01）
+    const ids = seq.map(x => x.id);
+    const dwell = seq.slice(0, -1).map((x, i) => ({ id: x.id, sec: Math.round((seq[i + 1].t - x.t) * 1000) / 1000, exp: (exp.find(e => e.id === x.id)?.f ?? 0) / 30 }));
+    const late = dwell.filter(d => d.sec > d.exp + 0.3);
+    const orderOk = JSON.stringify(ids.slice(0, exp.length)) === JSON.stringify(exp.map(e => e.id));
+    res[fx] = { ok: !playingAtEnd && orderOk && !late.length, playingAtEnd, orderOk, ids, late, maxOver: Math.max(...dwell.map(d => d.sec - d.exp)), total, errors };
+    await ctx.close();
+  }
+  const ok = Object.values(res).every(r => r.ok);
+  rec("追加-プレビュー境目", ok ? "合格（PC参考）" : "不合格", Object.entries(res).map(([k, r]) =>
+    `${k}：${r.playingAtEnd ? "最後まで進まず停止（" + r.ids.at(-1) + "で止まった）" : "最後まで再生"}、順序${r.orderOk ? "一致" : "不一致"}、` +
+    `表示時間の超過 最大${r.maxOver.toFixed(3)}秒（基準0.3秒）${r.late.length ? "、超過：" + r.late.map(d => `${d.id} ${d.sec}秒/想定${d.exp.toFixed(3)}秒`).join(" ") : ""}`).join("。"), res);
+});
 await T("追加-帯追従", async () => {
   // Q19・Q26：カットの並べ替え・トリム・削除で、帯は anchorCutId のカットに追従し、重なる分だけ前の帯を詰める。1フレーム未満になる操作は止める
   const { ctx, pg, errors } = await fresh();
