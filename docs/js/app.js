@@ -879,7 +879,8 @@ async function loadInto(vid, it) {
   if (!urlCache.has(it.path)) u = await segUrl(it.path); // 待っている間に解放された場合は作り直す
   if (v.dataset.path !== it.path || v.src !== u) { v.src = u; v.dataset.path = it.path; }
   await new Promise(r => { if (v.readyState >= 1) r(); else v.addEventListener("loadedmetadata", r, { once: true }); });
-  v.currentTime = (it.seekF ?? it.inF) / 30 + 0.001;
+  const tgt = (it.seekF ?? it.inF) / 30 + 0.001;
+  if (Math.abs(v.currentTime - tgt) >= 0.5 / 30) v.currentTime = tgt; // すでにその位置なら、シークし直さない（2026-12-09）
   return true;
 }
 // プレビューの準備は直列に行う（並行すると、片方が解放したURLをもう片方が使うことがある）
@@ -903,6 +904,7 @@ async function preparePreviewNow() {
   $(play.front).classList.toggle("on", ok); $(other()).classList.remove("on");
   overlaysFor(it, ((it.seekF ?? it.inF) - it.inF) / 30);
   if (list[idx + 1]) await loadInto(other(), list[idx + 1]).catch(() => {});
+  prefetchAudio(); // 音ありなら、再生に使う音声を前もってデコードしておく
 }
 const other = () => play.front === "vA" ? "vB" : "vA";
 function overlaysFor(it, tSec) {
@@ -941,14 +943,88 @@ $("preview").addEventListener("click", (e) => {
   const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
   setZoom(c, { centerX: +x.toFixed(2), centerY: +y.toFixed(2) });
 });
-function pausePreview() {
-  play.playing = false; play.gen++; $("btnPlay").textContent = "▶ 再生";
-  for (const id of ["vA", "vB"]) $(id).pause();
+// ---------------- プレビューの再生（ダブルバッファ＋再生の時計＋Web Audio） ----------------
+// 2026-12-09 追加報告（iPhone で、音ありだと境目ごとにしっかり止まる）と本人の回答「両方を一度に」による作り：
+// ・音は Web Audio で鳴らす。各カットの音声を前もってデコードし、表示フレーム数どおりに切れ目なく並べて再生予約する。
+//   video 要素は常に無音で、映像だけを受け持つ（iPhone では音ありの video 要素の再生開始に時間がかかり、境目で止まっていた）
+// ・カットの切り替えは映像の進み具合を待たず「再生の時計」で決める。音ありは AudioContext の時刻、音なしは performance.now()。
+//   映像の開始が遅れても、遅れは次のカットへ持ち越さない（総尺と音は時計どおりに進む）
+// ・次のカットは境目の前に読み込み・位置合わせ・最初のフレームの準備まで済ませ、境目ではシークも読み込みもしない
+const LEAD = 0.05; // 再生開始時の余裕（秒）。音と映像を同時に始めるため
+const clk = { t0: 0, audio: false, srcs: [] };
+const clockNow = () => clk.audio ? actx.currentTime - clk.t0 : performance.now() / 1000 - clk.t0;
+let actx = null;
+const audioBufs = new Map(); // セグメントのパス → Promise<AudioBuffer|null>
+S.audioSched = []; // 検証用：予約した音（when・offset・duration は秒）
+const soundOn = () => $("chkSound").checked;
+function audioCtx() {
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC({ latencyHint: "playback" }); }
+  return actx;
 }
-$("chkSound").onchange = (e) => { for (const id of ["vA", "vB"]) $(id).muted = !e.target.checked; };
-// iPhone（Safari）は、タップの処理中に play() を呼ばれた video 要素にしか、以後の音ありの再生（端末の設定によっては無音でも）を許さない。
-// プレビューは2つの video 要素を交互に使うため、タップの時点で両方に play() を呼んで許可を得ておく（2026-12-08 追加報告の修正）。
-// これがないと、2本目の要素の play() が拒否され、最初の境目で止まっていた
+// タップの処理中に呼ぶ（iPhone は操作の中でないと音を出せない）
+function wakeAudio() {
+  const ctx = audioCtx(); if (!ctx) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {} // マナースイッチがオンでも鳴らす（対応する iOS のみ）
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+  const b = ctx.createBuffer(1, 1, ctx.sampleRate), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start();
+}
+async function segBytes(path) { const m = path.match(/^mem:([^:]+):/); return m ? S.renders[m[1]]?.u8 : S.zip.read(path); }
+function audioBuf(path) {
+  if (!audioBufs.has(path)) audioBufs.set(path, (async () => {
+    const ctx = audioCtx(); const u8 = await segBytes(path); if (!ctx || !u8) return null;
+    const ab = u8.slice().buffer; // decodeAudioData は渡したバッファを使い切るため複製を渡す
+    return new Promise((res) => { try { const pr = ctx.decodeAudioData(ab, res, () => res(null)); if (pr?.catch) pr.catch(() => res(null)); } catch { res(null); } });
+  })());
+  return audioBufs.get(path);
+}
+// 音ありのとき、再生する予定のカットの音声を前もってデコードしておく（使わなくなったものは捨てる）
+function prefetchAudio() {
+  if (!soundOn() || !S.project || !S.zip) return;
+  const paths = playlist().filter(x => !linkMissing(x.id)).map(x => x.path);
+  for (const k of [...audioBufs.keys()]) if (!paths.includes(k)) audioBufs.delete(k);
+  for (const p of paths) audioBuf(p).catch(() => {});
+}
+function stopAudio() { for (const src of clk.srcs) { try { src.stop(); } catch {} } clk.srcs = []; }
+// この回の再生（run）について、今の時計の位置から先の音を予約し、時計を AudioContext に切り替える
+async function audioOn(run, fromStart = false) { // fromStart：再生の最初（位置0）から LEAD 秒後に始める
+  const ctx = audioCtx(); if (!ctx) return false;
+  if (ctx.state !== "running") { ctx.resume().catch(() => {}); await waitState(ctx, 500); }
+  if (ctx.state !== "running") { // 時計が進まないまま待ち続けないよう、音なしで続ける
+    if (run.gen === play.gen && play.playing) $("previewMsg").textContent = "音を出せませんでした（端末の制限）。音なしで再生します。▶ で止めて、もう一度 ▶ を押すと音ありで再生できることがあります";
+    return false;
+  }
+  const bufs = await Promise.all(run.items.map(it => it.missing ? null : audioBuf(it.path)));
+  if (run.gen !== play.gen || !play.playing || !soundOn()) return false;
+  const pos = fromStart ? 0 : clockNow() + LEAD, t0 = ctx.currentTime + LEAD - pos;
+  stopAudio(); S.audioSched = [];
+  run.items.forEach((it, k) => {
+    const s0 = run.st[k], s1 = run.st[k + 1];
+    if (s1 <= pos || !bufs[k]) return;
+    const off = Math.max(0, pos - s0), src = ctx.createBufferSource();
+    src.buffer = bufs[k]; src.connect(ctx.destination);
+    src.start(t0 + s0 + off, it.inF / 30 + off, s1 - s0 - off);
+    clk.srcs.push(src); S.audioSched.push({ id: it.id, when: t0 + s0 + off, offset: it.inF / 30 + off, duration: s1 - s0 - off });
+  });
+  clk.t0 = t0; clk.audio = true;
+  const bad = run.items.filter((it, k) => !it.missing && !bufs[k]).map(it => it.id);
+  if (bad.length) $("previewMsg").textContent = `音声を準備できませんでした：${bad.join("、")}（この部分は無音になります）`;
+  return true;
+}
+const waitState = (ctx, ms) => new Promise(r => { if (ctx.state === "running") return r(); const t = setTimeout(r, ms); ctx.addEventListener("statechange", function f() { if (ctx.state === "running") { clearTimeout(t); ctx.removeEventListener("statechange", f); r(); } }); });
+function audioOff() { const pos = clockNow(); stopAudio(); clk.audio = false; clk.t0 = performance.now() / 1000 - pos; }
+
+function pausePreview() {
+  play.playing = false; play.gen++; play.run = null; $("btnPlay").textContent = "▶ 再生";
+  for (const id of ["vA", "vB"]) $(id).pause();
+  if (clk.audio) audioOff();
+}
+$("chkSound").onchange = (e) => {
+  for (const id of ["vA", "vB"]) $(id).muted = true; // 映像の要素は常に無音（音は Web Audio）
+  if (e.target.checked) { wakeAudio(); prefetchAudio(); if (play.playing && play.run) audioOn(play.run); }
+  else if (clk.audio) audioOff();
+};
+// iPhone（Safari）は、タップの処理中に play() を呼ばれた video 要素にしか、以後の再生を許さないことがある（低電力モードでは無音でも）。
+// プレビューは2つの video 要素を交互に使うため、タップの時点で両方に play() を呼んで許可を得ておく（2026-12-08 追加報告の修正）
 function unlockPreviewVideos() {
   for (const id of ["vA", "vB"]) {
     const v = $(id), wasPaused = v.paused;
@@ -959,69 +1035,84 @@ function unlockPreviewVideos() {
 $("btnPlay").onclick = async () => {
   if (play.playing) return pausePreview();
   unlockPreviewVideos();
+  if (soundOn()) wakeAudio();
   play.playing = true; const gen = ++play.gen; $("btnPlay").textContent = "❚❚ 停止";
   await preparePreview();
   if (play.gen === gen) runFrom(play.idx, gen);
 };
+const waitEv = (el, ev, ms) => new Promise(r => { const t = setTimeout(r, ms); el.addEventListener(ev, () => { clearTimeout(t); r(); }, { once: true }); });
+// 境目の前に、次のカットを読み込み・位置合わせ・最初のフレームの準備まで済ませる（表示は今のカットの下に隠れたまま）
+async function prerollInto(vid, it) {
+  const ok = await loadInto(vid, it); const v = $(vid);
+  if (!ok) { v.classList.remove("pre"); return false; }
+  if (v.seeking) await waitEv(v, "seeked", 1500);
+  if (v.readyState < 2) await waitEv(v, "loadeddata", 1500);
+  v.classList.add("pre");
+  return true;
+}
+// 時計が target（秒）に達するまで待つ。その間、毎フレーム onFrame を呼ぶ
+function waitClock(target, live, onFrame) {
+  return new Promise((res) => {
+    const step = () => {
+      if (!live()) return res(false);
+      onFrame?.();
+      const left = target - clockNow();
+      if (left <= 0) return res(true);
+      if (left > 0.05) setTimeout(step, Math.min(50, (left - 0.03) * 1000)); else requestAnimationFrame(step);
+    };
+    step();
+  });
+}
 async function runFrom(idx, gen) {
   const live = () => play.playing && play.gen === gen; // 止めた後や、新しい再生が始まった後は、この回の処理を終える
   const list = playlist();
-  while (live() && idx < list.length) {
-    const it = list[idx]; S.selected = it.id; renderTimeline();
-    const v = $(play.front);
-    if (!(await loadInto(play.front, it))) { $("previewMsg").textContent = `${it.id}：セグメントがありません`; await new Promise(r => setTimeout(r, 600)); idx++; continue; }
-    v.classList.add("on"); $(other()).classList.remove("on");
-    $("previewMsg").textContent = it.useBase ? "近似プレビュー（segmentBase＋重ね表示）" : "";
+  const run = { gen, items: list.slice(idx).map(it => ({ ...it, missing: !S.zip || linkMissing(it.id) })), st: [0] };
+  for (const it of run.items) run.st.push(run.st.at(-1) + (it.outF - it.inF) / 30);
+  play.run = run;
+  // 最初のカットを準備する
+  const first = run.items[0];
+  if (!first.missing) await prerollInto(play.front, first);
+  if (soundOn() && audioCtx()) {
+    $("previewMsg").textContent = "音声を準備しています…";
+    await Promise.all(run.items.map(it => it.missing ? null : audioBuf(it.path)));
+    $("previewMsg").textContent = "";
+  }
+  if (!live()) return;
+  if (!(soundOn() && await audioOn(run, true))) { clk.audio = false; clk.t0 = performance.now() / 1000 + LEAD; }
+  if (!live()) return;
+  for (let k = 0; k < run.items.length && live(); k++) {
+    const it = run.items[k], vid = play.front, v = $(vid), o = $(other());
+    S.selected = it.id; renderTimeline();
+    // 境目の時刻まで待ってから（最初のカットは LEAD 後）、このカットの映像を始める
+    if (!(await waitClock(run.st[k] - 1 / 30, live))) break; // 1フレーム前に下で始めておき、境目で表に出す
+    let pr = null;
+    if (!it.missing) { pr = v.play().then(() => null, (e) => e); }
+    if (!(await waitClock(run.st[k], live))) break;
+    v.classList.toggle("on", !it.missing); v.classList.remove("pre");
+    o.classList.remove("on"); o.pause();
+    $("previewMsg").textContent = it.missing ? `${it.id}：セグメントがありません` : it.useBase ? "近似プレビュー（segmentBase＋重ね表示）" : "";
     overlaysFor(it, 0);
-    if (list[idx + 1]) { keepUrls([it.path, list[idx + 1].path]); loadInto(other(), list[idx + 1]).catch(() => {}); }
-    // 再生を拒否された場合は、待ち続けずに止めて理由を表示する（▶ でこのカットから続けて再生できる）
-    const playErr = await v.play().then(() => null, (e) => e);
+    // 次のカットの準備は、今のカットの映像が始まってから行う（境目で読み込みを重ねない）
+    const playErr = pr ? await pr : null;
     if (playErr && live()) {
       pausePreview();
       $("previewMsg").textContent = `${it.id} を再生できませんでした（${playErr.name}）。▶ を押すと、このカットから続けて再生します`;
       return;
     }
-    // 境目の判定（2026-12-08 報告の修正）。requestVideoFrameCallback は新しいフレームが出たときにしか呼ばれないため、
-    // 最後のフレームの後（ファイル末尾まで使うカットでは ended の後）に呼ばれず、待ち続けて境目で止まっていた。
-    // 表示中のフレーム番号（mediaTime×30）が outF−1 に達したら1フレーム分表示してから次へ進む。
-    // ended／timeupdate／時間切れでも必ず次へ進む。
-    await new Promise((res) => {
-      const end = it.outF / 30;
-      let done = false, hold = null, guard = null;
-      const finish = () => {
-        if (done) return; done = true;
-        clearTimeout(hold); clearTimeout(guard);
-        v.removeEventListener("ended", finish); v.removeEventListener("timeupdate", onTime);
-        res();
-      };
-      const show = (t) => {
-        $("playPos").textContent = `${it.id} ${Math.floor(t * 30)}f`;
-        if (it.useBase) overlaysFor(it, t - it.inF / 30);
-      };
-      const lastShown = () => { if (!hold) hold = setTimeout(finish, 1000 / 30 / (v.playbackRate || 1)); };
-      const onTime = () => { if (!live()) return finish(); if (v.currentTime >= end - 0.5 / 30) lastShown(); };
-      const armGuard = () => {
-        clearTimeout(guard);
-        const left = Math.max(0, end - v.currentTime) / (v.playbackRate || 1);
-        guard = setTimeout(() => { if (!live() || v.ended || v.currentTime >= end - 1.5 / 30) finish(); else armGuard(); }, left * 1000 + 300);
-      };
-      const tick = (_now, meta) => {
-        if (done) return;
-        if (!live()) return finish();
-        const t = meta?.mediaTime ?? v.currentTime;
-        show(t);
-        if (Math.round(t * 30) >= it.outF - 1 || v.ended) return lastShown();
-        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(() => tick());
-      };
-      v.addEventListener("ended", finish); v.addEventListener("timeupdate", onTime);
-      armGuard();
-      tick();
+    const next = run.items[k + 1];
+    if (next) { keepUrls([it.path, next.path]); if (!next.missing) prerollInto(other(), next).catch(() => {}); }
+    const ok = await waitClock(run.st[k + 1] - (next ? 1 / 30 : 0), live, () => {
+      const t = v.currentTime;
+      $("playPos").textContent = `${it.id} ${Math.floor(t * 30)}f`;
+      if (it.useBase) overlaysFor(it, t - it.inF / 30);
     });
-    if (!live()) break; // 前の回の処理は、新しい回が使っている要素に触れない
-    v.pause();
-    play.front = other(); idx++;
+    if (!ok) break;
+    if (next) play.front = other();
   }
-  if (live()) { pausePreview(); S.selected = list[0]?.id; renderEdit(); }
+  if (live()) {
+    await waitClock(run.st.at(-1), live);
+    if (live()) { pausePreview(); S.selected = list[0]?.id; renderEdit(); }
+  }
 }
 
 // ---------------- プロジェクトJSONの書き出し（正本） ----------------

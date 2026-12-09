@@ -29,7 +29,8 @@ button.danger { background: #3a1513; border-color: var(--bad); color: #ffb4ae; }
 .preview { position: relative; width: min(100%, 42vh * 9 / 16 * 1.0); max-width: 360px; aspect-ratio: 9 / 16; background: #000; overflow: hidden; border-radius: 8px; touch-action: manipulation; }
 .preview video, .preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .preview video { visibility: hidden; }
-.preview video.on { visibility: visible; }
+.preview video.pre { visibility: visible; z-index: 0; } /* 境目の前に準備した次のカット（表のカットの下に隠れる） */
+.preview video.on { visibility: visible; z-index: 1; }
 .telop { position: absolute; left: 5.9%; bottom: 16.7%; color: #fff; font-family: "IPAMincho", serif; font-size: 3.75cqw; line-height: 1.33; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; white-space: pre; container-type: normal; pointer-events: none; }
 .preview { container-type: inline-size; }
 .telop { font-size: 6.6cqw; }
@@ -91,3 +92,5 @@ dialog menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; ma
 dialog::backdrop { background: rgba(0,0,0,.6); }
 .gen { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 6px 0; font-size: 13px; }
 @font-face { font-family: "IPAMincho"; src: url("fonts/ipam.ttf"); font-display: swap; }
+/* 映像（z-index 0〜1）より上に重ねる表示 */
+.preview > :not(video) { z-index: 2; }

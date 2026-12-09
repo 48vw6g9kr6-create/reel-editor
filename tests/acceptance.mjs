@@ -936,6 +936,58 @@ await T("追加-再生中の選択", async () => {
   rec("追加-再生中の選択", ok ? "合格（PC参考）" : "不合格", Object.entries(res).map(([k, r]) =>
     `${k}：再生中に c08 をタップ→停止して c08 を選択=${r.cutOk}、▶ で c08 から最後まで再生=${r.resumeOk}（${r.ids.join("→")}）、再生中に帯 b03 をタップ→停止=${r.bandOk}、続けて ▶ で再生=${r.againOk}`).join("。"), res);
 });
+// 2026-12-09 追加報告（iPhone で、音ありだと境目ごとにしっかり止まる。音なしでも若干止まる）：
+// 実機相当の条件として、video 要素の再生開始の遅れを模擬する（音ありの要素 400ms、無音の要素 100ms。数値は模擬のための仮定で、実機の実測ではない）。
+// 音あり・音なしで通し再生し、次を確かめる：最後まで順番どおり／通しの所要時間が総尺＋0.3秒以内（遅れが境目ごとに積み重ならない）／
+// 各カットの表示時間が 表示フレーム数÷30 ＋0.3秒以内（基準は変えない）／音ありでは、音が全カット分、継ぎ目なく予約されている／video 要素は常に無音
+const PLAY_LATENCY = () => {
+  const orig = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    const ms = this.muted ? 100 : 400;
+    return new Promise((res, rej) => setTimeout(() => orig.call(this).then(res, rej), ms));
+  };
+  window.__unmutedSeen = 0;
+  setInterval(() => { for (const v of document.querySelectorAll("video")) if (!v.muted && !v.paused) window.__unmutedSeen++; }, 20);
+};
+await T("追加-プレビュー音と境目", async () => {
+  const res = {};
+  for (const sound of [true, false]) {
+    const { ctx, pg, errors } = await fresh();
+    await pg.addInitScript(PLAY_LATENCY); await pg.reload();
+    await loadZip(pg, "normal"); await pg.click("#btnStart");
+    await waitRenders(pg);
+    if (sound) await pg.check("#chkSound");
+    await pg.waitForTimeout(1500); // 音声の先読み（デコード）
+    const exp = await app(pg, () => [...window.__app.project.cuts.map(c => ({ id: c.id, f: c.trimOutFrame - c.trimInFrame, inF: c.trimInFrame })), { id: "summary", f: window.__app.project.summaryScreen.durationFrames, inF: 0 }]);
+    const total = exp.reduce((a, x) => a + x.f, 0) / 30;
+    await pg.evaluate(() => { window.__trace = []; let last = null; const t0 = performance.now();
+      window.__traceTimer = setInterval(() => { const id = window.__app.selected; if (id !== last) { window.__trace.push({ id, t: (performance.now() - t0) / 1000 }); last = id; } }, 10); });
+    await pg.click("#btnPlay");
+    await pg.waitForFunction(() => /再生/.test(document.querySelector("#btnPlay").textContent), null, { timeout: (total * 2 + 20) * 1000 }).catch(() => {});
+    const r = await pg.evaluate(() => { clearInterval(window.__traceTimer); return { tr: window.__trace, end: null, sched: window.__app.audioSched || [], unmuted: window.__unmutedSeen, msg: document.querySelector("#previewMsg").textContent,
+      playing: !/再生/.test(document.querySelector("#btnPlay").textContent) }; });
+    const tr = r.tr; // 先頭は再生前から選ばれている c01（開始時刻は再生の準備を含むため、c01 の表示時間は判定に使わない）
+    const ids = tr.map(x => x.id);
+    const orderOk = JSON.stringify(ids.slice(0, exp.length)) === JSON.stringify(exp.map(e => e.id));
+    const dwell = tr.slice(0, exp.length).map((x, i) => ({ id: x.id, sec: (tr[i + 1] ?? { t: NaN }).t - x.t, exp: exp[i].f / 30 }));
+    const maxOver = Math.max(...dwell.slice(1, -1).map(d => d.sec - d.exp));
+    // 通しの所要：c02 の開始から再生終了（先頭へ戻る）まで ＋ c01 の表示時間（想定）
+    const runSec = (tr[exp.length]?.t ?? NaN) - tr[1].t + exp[0].f / 30;
+    let schedOk = true, gapMax = 0;
+    if (sound) {
+      schedOk = r.sched.length === exp.length && r.sched.every((x, i) => x.id === exp[i].id && Math.abs(x.offset - exp[i].inF / 30) < 1e-6 && Math.abs(x.duration - exp[i].f / 30) < 1e-6);
+      for (let i = 1; i < r.sched.length; i++) gapMax = Math.max(gapMax, Math.abs(r.sched[i].when - (r.sched[i - 1].when + r.sched[i - 1].duration)) * 1000);
+      schedOk = schedOk && gapMax < 0.05;
+    }
+    const ok = !r.playing && orderOk && maxOver <= 0.3 && Math.abs(runSec - total) <= 0.3 && schedOk && r.unmuted === 0;
+    res[sound ? "音あり" : "音なし"] = { ok, orderOk, maxOver, runSec, total, schedOk, gapMax, nSched: r.sched.length, sched: r.sched, exp, unmuted: r.unmuted, msg: r.msg, ids, errors };
+    await ctx.close();
+  }
+  const ok = Object.values(res).every(r => r.ok);
+  rec("追加-プレビュー音と境目", ok ? "合格（PC参考・遅れの模擬）" : "不合格", "再生開始の遅れを模擬（音ありの要素400ms、無音の要素100ms）。" + Object.entries(res).map(([k, r]) =>
+    `${k}：順序${r.orderOk ? "一致" : "不一致"}、通しの所要 ${r.runSec.toFixed(3)}秒／総尺 ${r.total.toFixed(3)}秒（基準 ±0.3秒）、表示時間の超過 最大${r.maxOver.toFixed(3)}秒（基準0.3秒）` +
+    (k === "音あり" ? `、音の予約 ${r.nSched}件・継ぎ目のすき間 最大${r.gapMax.toFixed(4)}ms（全カット分・継ぎ目なし=${r.schedOk}）` : "") + `、音ありの video 要素の再生 ${r.unmuted}回${r.msg ? "、表示「" + r.msg + "」" : ""}`).join("。"), res);
+});
 await T("追加-帯追従", async () => {
   // Q19・Q26：カットの並べ替え・トリム・削除で、帯は anchorCutId のカットに追従し、重なる分だけ前の帯を詰める。1フレーム未満になる操作は止める
   const { ctx, pg, errors } = await fresh();
