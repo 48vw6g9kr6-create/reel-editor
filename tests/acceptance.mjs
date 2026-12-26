@@ -364,7 +364,7 @@ await T("T-13", async () => {
   anomaly = (await answer(pg, "no", 5000)) || "";
   await pg.waitForTimeout(300);
   const gens = await pg.evaluate(async () => {
-    const db = await new Promise(r => { const q = indexedDB.open("reel-editor", 1); q.onsuccess = () => r(q.result); });
+    const db = await new Promise(r => { const q = indexedDB.open("reel-editor"); q.onsuccess = () => r(q.result); });
     return await new Promise(r => { const q = db.transaction("generations").objectStore("generations").getAll(); q.onsuccess = () => r(q.result.map(g => ({ seq: g.seq, cutCount: g.cutCount, confirmed: g.confirmed }))); });
   });
   const latest = gens.filter(g => g.confirmed).sort((a, b) => b.seq - a.seq)[0];
@@ -621,7 +621,7 @@ await T("追加-即時保存", async () => {
   await pg.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
   await pg.waitForTimeout(800);
   const latest = await pg.evaluate(async () => {
-    const db = await new Promise(r => { const q = indexedDB.open("reel-editor", 1); q.onsuccess = () => r(q.result); });
+    const db = await new Promise(r => { const q = indexedDB.open("reel-editor"); q.onsuccess = () => r(q.result); });
     const all = await new Promise(r => { const q = db.transaction("generations").objectStore("generations").getAll(); q.onsuccess = () => r(q.result); });
     const g = all.sort((a, b) => b.seq - a.seq)[0]; return g.snapshot.project.telopBands.find(b => b.id === "b02").text;
   });
