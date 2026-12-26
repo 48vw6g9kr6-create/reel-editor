@@ -988,6 +988,74 @@ await T("追加-プレビュー音と境目", async () => {
     `${k}：順序${r.orderOk ? "一致" : "不一致"}、通しの所要 ${r.runSec.toFixed(3)}秒／総尺 ${r.total.toFixed(3)}秒（基準 ±0.3秒）、表示時間の超過 最大${r.maxOver.toFixed(3)}秒（基準0.3秒）` +
     (k === "音あり" ? `、音の予約 ${r.nSched}件・継ぎ目のすき間 最大${r.gapMax.toFixed(4)}ms（全カット分・継ぎ目なし=${r.schedOk}）` : "") + `、音ありの video 要素の再生 ${r.unmuted}回${r.msg ? "、表示「" + r.msg + "」" : ""}`).join("。"), res);
 });
+// 2026-12-11 報告（自動保存から再開すると素材のリンクが戻らず、ZIPを選び直しても欠落のまま）と、2026-12-26 本人の回答
+// 「ZIPもiPhone内に保存」「下書きと違うZIPは、はっきり伝えて選ばせる」：
+// ①リンクできたZIPは保存され、下書きの再開時に自動でリンクされる ②保存したZIPがない場合は未リンクで再開する
+// ③下書きと別のZIPを選ぶと理由つきで選択肢が出る：「やめる」は未リンクのまま、「このZIPで新しく始める」はそのZIPで始め、元の下書きは「残した下書き」として残る
+// ④保存したZIPが下書きと別の場合も、再開時に同じ選択肢が出て、元のZIPを選べばリンクできる
+await T("追加-下書きとZIP", async () => {
+  const { ctx, pg, errors } = await fresh();
+  const st = () => app(pg, () => ({ zip: !!window.__app.zip, cuts: window.__app.project?.cuts.length, missing: Object.values(window.__app.links || {}).filter(v => v.missing).length,
+    links: Object.keys(window.__app.links || {}).length, banner: !document.querySelector("#unlinkedBanner").hidden, status: document.querySelector("#zipStatus").textContent,
+    saved: document.querySelector("#zipSaved").textContent, c01: window.__app.project?.cuts[0]?.segmentFinal.sizeBytes }));
+  const waitLinked = () => pg.waitForFunction(() => /照合が終わりました|リンクしませんでした|開けませんでした|止め/.test(document.querySelector("#zipStatus").textContent) || document.querySelector("#dlg[open]"), null, { timeout: 180000 });
+  const restore = async (pinned) => {
+    await pg.reload(); await pg.waitForTimeout(1200);
+    if (await pg.isVisible("#dlg[open]")) await pg.click('#dlgBtns button[value="no"]');
+    const gens = await pg.$$("#draftList .gen");
+    let target = gens[0];
+    for (const g of gens) if (((await g.innerText()).includes("残した下書き")) === pinned) { target = g; break; }
+    await (await target.$("button")).click();
+  };
+  const steps = {};
+  // ① 保存したZIPで自動リンク
+  await loadZip(pg, "normal"); await pg.click("#btnStart");
+  await pg.waitForFunction(() => /保存しました|保存できませんでした/.test(document.querySelector("#zipSaved").textContent), null, { timeout: 60000 });
+  const savedMsg = await pg.textContent("#zipSaved");
+  await pg.evaluate(() => window.__flushSave());
+  const normalC01 = (await st()).c01;
+  await restore(false); await waitLinked();
+  steps.auto = await st();
+  const okAuto = /保存しました/.test(savedMsg) && steps.auto.zip && steps.auto.missing === 0 && steps.auto.links === 14 && !steps.auto.banner;
+  // ② 保存したZIPがない場合（iOS が保存領域を消した場合を模擬して、保存したZIPを消す）→ 未リンクで再開
+  await pg.evaluate(() => new Promise(r => { const q = indexedDB.open("reel-editor", 2); q.onsuccess = () => { const t = q.result.transaction("zip", "readwrite"); t.objectStore("zip").delete("current"); t.oncomplete = () => { q.result.close(); r(); }; }; }));
+  await restore(false); await pg.waitForTimeout(800);
+  steps.noStore = await st();
+  await pg.click('.tab[data-screen="select"]');
+  // ③ 別のZIP（c01 を作り直した blackhead）を選ぶ → 選択肢。まず「やめる」
+  await pg.setInputFiles("#inZip", `${FX}/blackhead.zip`);
+  const dlg1 = await answer(pg, "no", 30000);
+  await pg.waitForTimeout(500);
+  steps.cancel = await st();
+  const okCancel = steps.noStore.banner && !steps.noStore.zip && /別の受け渡しZIP/.test(dlg1 || "") && /大きさが違います/.test(dlg1 || "") && !steps.cancel.zip && steps.cancel.banner && /リンクしませんでした/.test(steps.cancel.status);
+  // もう一度選んで「このZIPで新しく始める」
+  await pg.setInputFiles("#inZip", `${FX}/blackhead.zip`);
+  const dlg2 = await answer(pg, "new", 30000);
+  await pg.waitForFunction(() => /照合が終わりました/.test(document.querySelector("#zipStatus").textContent), null, { timeout: 180000 });
+  await pg.waitForTimeout(800);
+  steps.fresh = await st();
+  const draftsText = await pg.innerText("#draftList");
+  const okNew = !!dlg2 && steps.fresh.zip && steps.fresh.missing === 0 && steps.fresh.c01 !== normalC01 && /残した下書き/.test(draftsText);
+  await pg.waitForFunction(() => /保存しました/.test(document.querySelector("#zipSaved").textContent), null, { timeout: 60000 }).catch(() => {});
+  await pg.evaluate(() => window.__flushSave());
+  // ④ 残した下書き（normal から作ったもの）で再開 → 保存したZIPは blackhead → 選択肢 → やめる → normal を選ぶとリンク
+  await restore(true);
+  const dlg3 = await answer(pg, "no", 30000);
+  await pg.waitForTimeout(500);
+  steps.storeMismatch = await st();
+  await pg.click('.tab[data-screen="select"]');
+  await pg.setInputFiles("#inZip", `${FX}/normal.zip`);
+  await waitLinked();
+  const dlg4 = await pg.isVisible("#dlg[open]");
+  steps.relink = await st();
+  const okStore = /iPhone内に保存した受け渡しZIP/.test(dlg3 || "") && !steps.storeMismatch.zip && steps.storeMismatch.c01 === normalC01 && !dlg4 && steps.relink.zip && steps.relink.missing === 0;
+  const ok = okAuto && okCancel && okNew && okStore;
+  rec("追加-下書きとZIP", ok ? "合格（PC参考）" : "不合格",
+    `①保存したZIPで再開時に自動リンク=${okAuto}（${steps.auto.links}件、欠落${steps.auto.missing}、警告帯${steps.auto.banner ? "あり" : "なし"}）。` +
+    `②保存したZIPがない場合は未リンクで再開=${steps.noStore.banner && !steps.noStore.zip}。③別のZIP（blackhead）を選ぶと理由つきの選択肢が出て、「やめる」で未リンクのまま=${okCancel}、「このZIPで新しく始める」でそのZIPで始まり元の下書きが「残した下書き」として残る=${okNew}。` +
+    `④残した下書きの再開時、保存したZIPが別物なら同じ選択肢が出て、元のZIPを選ぶとリンク=${okStore}。選択肢の文：「${(dlg1 || "").replace(/\s+/g, " ").slice(0, 160)}」`, { steps, dlg1, dlg3, errors });
+  await ctx.close();
+});
 await T("追加-帯追従", async () => {
   // Q19・Q26：カットの並べ替え・トリム・削除で、帯は anchorCutId のカットに追従し、重なる分だけ前の帯を詰める。1フレーム未満になる操作は止める
   const { ctx, pg, errors } = await fresh();

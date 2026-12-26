@@ -74,11 +74,11 @@ $("inZip").onchange = async (e) => {
     const t0 = performance.now();
     const zip = await openZip(f);
     const unlinked = S.project && !S.zip ? S.project : null; // 下書き・JSON単体で開いている作業中のプロジェクト
-    S.zip = zip; S.zipName = f.name;
     $("zipStatus").textContent = `ZIPを開きました：${f.name}（${zip.names().length}ファイル、${Math.round(performance.now() - t0)}ms）`;
+    if (unlinked) return await linkDraftWithZip(zip, f.name, f, false);
+    S.zip = zip; S.zipName = f.name; S.zipBlob = f; S.zipStored = false;
     let proj, conv = [], source;
-    if (unlinked) { proj = unlinked; conv = S.conversions; source = S.pendingSource; }
-    else {
+    {
       if (!zip.has("project.json")) throw new Error("ZIPのルートに project.json がありません");
       const text = new TextDecoder().decode(await zip.read("project.json"));
       const r = loadProjectJson(text);
@@ -132,6 +132,58 @@ function showReport({ errors = [], conversions = [], warnings = [], infos = [], 
   $("btnStart").hidden = false;
 }
 $("btnStart").onclick = () => show("edit");
+
+// ---------------- 受け渡しZIPの保存と、下書きへのリンク（2026-12-26 本人の回答による変更） ----------------
+// ・リンクできた受け渡しZIPを iPhone 内（IndexedDB）に1つ保存し、下書きの再開時に自動でリンクする。照合は毎回行う（仕様2.5の変更）
+// ・下書きと別の受け渡しZIPだった場合は、はっきり伝えて「このZIPで新しく始める」「やめる」を選んでもらう（照合の基準 Q15・T-14 は変えない）
+function saveZipLater(proj) {
+  if (!S.zipBlob || S.zipStored) return;
+  const blob = S.zipBlob, name = S.zipName;
+  S.zipStored = true;
+  Store.saveZip(blob, name, proj.project.id)
+    .then(() => { $("zipSaved").textContent = `受け渡しZIP（${name}）をiPhone内に保存しました。下書きから再開するとき、自動でリンクします`; })
+    .catch((e) => { S.zipStored = false; $("zipSaved").textContent = `受け渡しZIPをiPhone内に保存できませんでした（${e?.name || e}）。再開するときは、もう一度ZIPを選んでください`; });
+}
+// 下書きとZIPが別物かどうか（ファイルの有無と大きさ、プロジェクトIDで判定。中身の照合は linkProject で行う）
+async function draftZipMismatch(draft, zip) {
+  const why = [];
+  let zproj = null;
+  try { if (zip.has("project.json")) { const r = loadProjectJson(new TextDecoder().decode(await zip.read("project.json"))); if (r.ok) zproj = r; } } catch {}
+  if (zproj && zproj.project.project.id !== draft.project.id) why.push(`プロジェクトが違います（下書き：${draft.project.id}／ZIP：${zproj.project.project.id}）`);
+  let missing = 0, differ = 0;
+  for (const r of refsOf(draft)) {
+    if (!zip.has(r.ref.path)) missing++;
+    else if (zip.entry(r.ref.path).size !== r.ref.sizeBytes) differ++;
+  }
+  if (missing) why.push(`下書きが使うセグメントのうち ${missing} 本がZIPにありません`);
+  if (differ) why.push(`下書きが使うセグメントのうち ${differ} 本の大きさが違います（中身の違うファイルです）`);
+  return { why, zproj };
+}
+async function linkDraftWithZip(zip, name, blob, fromStore) {
+  const draft = S.project;
+  const { why, zproj } = await draftZipMismatch(draft, zip);
+  if (why.length) {
+    const where = fromStore ? "iPhone内に保存した受け渡しZIP" : "選んだ受け渡しZIP";
+    const canNew = !!zproj;
+    const a = await dialog(`<p><b>この下書きは、${where}（${esc(name)}）とは別の受け渡しZIPから作られています。</b></p><ul>${why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` +
+      (canNew ? `<p>このZIPで新しく始めますか？ 今の下書きは、下書きの一覧に「残した下書き」として残ります。</p>` : `<p>このZIPには読み込める project.json がないため、新しく始めることもできません。</p>`) +
+      `<p class="muted">下書きを続けるには、下書きを作ったときの受け渡しZIPを選んでください。</p>`,
+      canNew ? [["やめる", "no"], ["このZIPで新しく始める", "new", "primary"]] : [["閉じる", "no"]]);
+    if (a !== "new") {
+      S.zip = null; S.zipName = null;
+      $("zipStatus").textContent = `${where}（${name}）は下書きと別のZIPのため、リンクしませんでした。下書きを作ったときの受け渡しZIPを選んでください`;
+      return;
+    }
+    await Store.pinLatest().catch(() => {});
+    S.zip = zip; S.zipName = name; S.zipBlob = blob; S.zipStored = fromStore;
+    await linkProject(zproj.project, zproj.conversions, "受け渡しZIPの project.json");
+    refreshDrafts();
+    return;
+  }
+  S.zip = zip; S.zipName = name; S.zipBlob = blob; S.zipStored = fromStore;
+  if (fromStore) $("zipStatus").textContent = `iPhone内に保存した受け渡しZIP（${name}）でリンクしています…`;
+  await linkProject(draft, S.conversions, S.pendingSource);
+}
 
 function refsOf(p) {
   const r = [];
@@ -190,6 +242,7 @@ async function linkProject(proj, conversions, source) {
   S.links = links;
   S.baseline = await zipBaseline(zip);
   $("zipStatus").textContent = `照合が終わりました（${refs.length}ファイル）`;
+  saveZipLater(proj);
   const keepState = S.project && S.project.project.id === proj.project.id && S.project === proj;
   if (!keepState) startProject(structuredClone(proj), {});
   S.pending = null;
@@ -1442,9 +1495,13 @@ async function boot() {
   }
 }
 const gensHtml = (gens) => gens.slice(0, 5).map((g, i) => `<div class="gen"><span>${i + 1}. ${new Date(g.savedAt).toLocaleString("ja-JP")}</span><span>カット ${g.cutCount}件／総尺 ${(g.totalFrames / 30).toFixed(2)}秒</span></div>`).join("");
+async function refreshDrafts() {
+  try { const gens = (await Store.listGenerations()).filter(g => g.confirmed); if (gens.length) renderDrafts(gens); } catch {}
+}
 function renderDrafts(gens) {
   $("draftCard").hidden = false;
-  $("draftList").innerHTML = gens.slice(0, 5).map((g, i) => `<div class="gen"><span>${new Date(g.savedAt).toLocaleString("ja-JP")}<br><span class="muted">${esc(g.snapshot.project.project.title)}／カット ${g.cutCount}件／総尺 ${(g.totalFrames / 30).toFixed(2)}秒</span></span><button data-gen="${g.seq}">この世代で再開</button></div>`).join("");
+  const shown = [...gens.filter(g => !g.pinned).slice(0, 5), ...gens.filter(g => g.pinned)];
+  $("draftList").innerHTML = shown.map((g, i) => `<div class="gen"><span>${g.pinned ? "<b>残した下書き</b>　" : ""}${new Date(g.savedAt).toLocaleString("ja-JP")}<br><span class="muted">${esc(g.snapshot.project.project.title)}／カット ${g.cutCount}件／総尺 ${(g.totalFrames / 30).toFixed(2)}秒</span></span><button data-gen="${g.seq}">この世代で再開</button></div>`).join("");
   $("draftList").querySelectorAll("button[data-gen]").forEach(b => b.onclick = () => restoreGen(gens.find(g => g.seq === +b.dataset.gen)));
 }
 function restoreGen(g) {
@@ -1458,5 +1515,19 @@ function restoreGen(g) {
   startProject(structuredClone(p), { unlinked: true });
   showReport({ title: S.pendingSource, unlinked: true, conversions: conv });
   show("edit");
+  autoLinkStoredZip();
+}
+// 下書きの再開時：iPhone内に保存した受け渡しZIPがあれば、自動でリンクする（照合は毎回行う）
+async function autoLinkStoredZip() {
+  let rec = null;
+  try { rec = await Store.loadZip(); } catch (e) { console.warn("保存したZIPを読めません", e); }
+  if (!rec?.blob || !S.project || S.zip) return;
+  try {
+    const zip = await openZip(rec.blob);
+    await linkDraftWithZip(zip, rec.name, rec.blob, true);
+  } catch (e) {
+    $("zipStatus").textContent = `iPhone内に保存した受け渡しZIPを開けませんでした（${e.message}）。受け渡しZIPを選んでください`;
+  }
+  if (!$("screen-edit").hidden) renderEdit();
 }
 boot();

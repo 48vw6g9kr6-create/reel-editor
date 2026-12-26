@@ -26,9 +26,10 @@
 <main id="screen-select" class="screen">
   <section class="card">
     <h2>受け渡しZIPを読み込む</h2>
-    <p class="muted">Driveからダウンロードした受け渡しZIP（project.json、segments/、thumbs/）を選びます。ZIPはこの端末の中で展開します。</p>
+    <p class="muted">Driveからダウンロードした受け渡しZIP（project.json、segments/、thumbs/）を選びます。ZIPはこの端末の中で展開します。リンクできたZIPはiPhone内に1つだけ保存し、下書きから再開するときに自動でリンクします（照合は毎回行います）。</p>
     <label class="filebtn primary">受け渡しZIPを選ぶ<input type="file" id="inZip" accept=".zip,application/zip"></label>
     <div id="zipStatus" class="status"></div>
+    <div id="zipSaved" class="status muted"></div>
   </section>
   <section class="card">
     <h2>保存済みプロジェクトJSONを適用する</h2>
@@ -38,7 +39,7 @@
   </section>
   <section class="card" id="draftCard" hidden>
     <h2>下書き（自動保存）から再開する</h2>
-    <p class="muted">自動保存は下書きです。再開後、受け渡しZIPを読み込むとセグメントにリンクします。</p>
+    <p class="muted">自動保存は下書きです。再開すると、iPhone内に保存した受け渡しZIPで自動でリンクします。保存したZIPがない場合や、下書きと別のZIPの場合は、受け渡しZIPを選んでください。</p>
     <div id="draftList"></div>
   </section>
   <section class="card" id="reportCard" hidden>
